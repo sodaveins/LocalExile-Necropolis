@@ -4,9 +4,15 @@
   <p><strong>2D 64-Plot Morgue, Coffin Locker &amp; Corpse-Crafting League Mod for LocalExile</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/LocalExile-0.7.0--beta%20--%200.7.3--beta-blue?style=flat-square" alt="LocalExile Version" />
-    <img src="https://img.shields.io/badge/LECE_SDK-%3E%3D1.6.0-purple?style=flat-square" alt="LECE SDK" />
-    <img src="https://img.shields.io/badge/Release-v1.0.0-brightgreen?style=flat-square" alt="Release" />
+    <a href="https://github.com/LocalExile/LocalExile">
+      <img src="https://img.shields.io/badge/LocalExile-0.7.0--beta%20--%200.7.3--beta-blue?style=flat-square" alt="LocalExile Version" />
+    </a>
+    <a href="https://github.com/LocalExile/LocalExile-ClientExtender/">
+      <img src="https://img.shields.io/badge/LECE_SDK-%3E%3D1.6.0-purple?style=flat-square" alt="LECE SDK" />
+    </a>
+    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases">
+      <img src="https://img.shields.io/badge/Release-v1.0.0-brightgreen?style=flat-square" alt="Release" />
+    </a>
     <img src="https://img.shields.io/badge/Architecture-Dual--Sided_(Server_%2B_Client)-orange?style=flat-square" alt="Dual-Sided" />
   </p>
 </div>
