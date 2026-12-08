@@ -54,7 +54,8 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 
 2. Add this repository URL:
    ```text
-   [https://github.com/sodaveins/LocalExile-Necropolis](https://github.com/sodaveins/LocalExile-Necropolis)
+   https://github.com/sodaveins/LocalExile-Necropolis
+   ```
 3. Find Necropolis Craft & Coffins and click Install.
 
 4. Open Leagues → Modules and enable Necropolis Craft & Coffins for your league.
