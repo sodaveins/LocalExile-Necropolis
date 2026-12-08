@@ -25,6 +25,8 @@
 
 Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker**, arrange corpse adjacency chains across a **64-plot interactive 2D Morgue**, and forge high-tier rare or unique items through **Undertaker Arimor**.
 
+> **Note:** **Lantern of Arimor** and **Allflame Embers** are intentionally not included in `v1.0.0` to keep the focus on corpse-crafting.
+
 ---
 
 ## Key Features

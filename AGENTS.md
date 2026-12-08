@@ -13,8 +13,8 @@ This repository holds **Necropolis Craft & Coffins** (`id: necropolis`), a dual-
 | **Client Extension (LECE)** | `nativeClient.required: false`, `sdkVersionRange: >=1.6.0 <2.0.0` (`necropolis.Client.dll`) |
 | **Architecture** | Dual-sided (`necropolis.dll` on Gateway + `necropolis.Client.dll` on LECE, communicating over channel `"necropolis"`) |
 
-- **In scope:** Filled Coffin monster drops (component 168 `NecropolisCorpse`), magnetic auto-collect with HUD toast, persistent Coffin Locker, 64-plot Morgue Graveyard with adjacency/row/column effect chains, deterministic corpse-crafting engine, Undertaker Arimor & Hideout station/widget integration, persistent Reward Tray, and Waypoint two-way settings sync.
-- **Out of scope:** Lantern of Arimor and Allflame Embers are intentionally omitted to keep the focus on deterministic corpse-crafting.
+- **In scope:** Filled Coffin monster drops (component 168 `NecropolisCorpse`), magnetic auto-collect with HUD toast, persistent Coffin Locker, 64-plot Morgue Graveyard with adjacency/row/column effect chains, weighted corpse-crafting (RNG-rolled from graveyard modifier weights) engine, Undertaker Arimor & Hideout station/widget integration, persistent Reward Tray, and Waypoint two-way settings sync.
+- **Out of scope:** Lantern of Arimor and Allflame Embers are intentionally omitted to keep the focus on weighted corpse-crafting (RNG-rolled from graveyard modifier weights).
 - **Graceful fallback:** `nativeClient.required` is `false` (`supportsGracefulFallback: true`). Vanilla clients without LECE must continue to function via server chat commands (`/necro_morgue`, `/necro_locker`, `/necro_autoloot`, `/necro_arimor`, `/necro_coffin`).
 
 ## 2. Repository & Directory Layout
@@ -23,7 +23,6 @@ This repository holds **Necropolis Craft & Coffins** (`id: necropolis`), a dual-
 .
 ├── AGENTS.md                                      # Agent instructions and invariants (this file)
 ├── README.md                                      # Repository overview and installation guide
-├── icon.png                                       # Mod icon (256x256 PNG)
 ├── mods.json                                      # Waypoint Browse index
 └── Mods/
     └── necropolis/
@@ -64,7 +63,7 @@ This repository holds **Necropolis Craft & Coffins** (`id: necropolis`), a dual-
 The Gateway server is the **sole authority** for all game state, RNG, validation, and persistence:
 - **Item & Drop Authority:** `NecropolisCatalog` reads `ClientTables` (`NecropolisCraftingMods`, `CorpseTypeTags`, `MonsterVarieties`, `NecropolisCraftBases`, `NecropolisCraftItemTypes`, `NecropolisUniqueCrafts`, `Stats`) and merges `world.db` weights. `NecropolisCoffin` serializes Filled Coffins via `Item.ContentData` (`necropolis.*` keys) for component `NecropolisCorpse`.
 - **Magnetic Auto-Collect:** `NecropolisMorgueUI` handles `GameEvents.AreaTick` (`OnAreaTickAsync`) and `GameEvents.InventoryChanged`, picking up ground `Filled Coffin` items within `auto_collect_radius`, persisting them to `necropolis_coffin_locker`, removing them from the world, and pushing `CoffinToastMsg`.
-- **Crafting & Graveyard Math:** `NecropolisGraveyardGraph` (64 slots, `0..63` on a `14x7` layout) and `NecropolisCraftingEngine` compute adjacency/row/column multipliers, base probabilities, tag weights, fractures, quality, splits, mirrors, and final item rolls.
+- **Crafting & Graveyard Math:** `NecropolisGraveyardGraph` (64 plots, `slotId` `0..63`, mapped to sparse `(row, col)` coordinates inside a `14x7` grid—98 cells with carved walkways—exclusively via `NecropolisGraveyardGraph`; all adjacency and row/column chain logic must use the graph rather than a `slotId / 14` formula) and `NecropolisCraftingEngine` compute adjacency/row/column multipliers, base probabilities, tag weights, fractures, quality, splits, mirrors, and final item rolls.
 - **Hideout & NPC Integration:** `NecropolisMorgueUI` spawns Undertaker Arimor and `NecropolisLocker_Hideout`, handles NPC dialogue options (`VisitNecropolis`, `ViewNecropolisCorpses`), and processes all chat commands.
 - **Persistence & Settings:** `NecropolisMorgueService` owns all SQLite reads/writes to `world.db` and synchronizes settings between Waypoint (`mod.Settings<NecropolisSettings>()` / `mod.SaveSettings`), in-memory state, and `necropolis_settings`.
 
@@ -79,7 +78,7 @@ The LECE `1.6.0` client module (`NecropolisClientMod : IClientMod`) is a **state
 
 ## 4. Database & Persistence Rules
 
-- **Server-owned state lives in `world.db`:** Schema updates reside exclusively in `Mods/necropolis/sql/updates/world/` (`2026_12_08_000001_necropolis_crafting_weights.sql`, `2026_12_08_000003_necropolis_morgue_state.sql`).
+- **Server-owned state lives in `world.db`:** Schema updates reside exclusively in `Mods/necropolis/sql/updates/world/` (`2026_12_08_000001_necropolis_crafting_weights.sql`, `2026_12_08_000003_necropolis_morgue_state.sql`; migration number `000002` was intentionally skipped during development and must not be restored).
   - `necropolis_settings`: runtime/Waypoint-synced mod settings.
   - `necropolis_crafting_mod_weights`: spawn weights and min corpse levels for `NecropolisCraftingMods`.
   - `necropolis_coffin_locker`: account/league-scoped persistent coffin storage.
