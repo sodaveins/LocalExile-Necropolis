@@ -1,6 +1,19 @@
 {
   "version": 1,
   "mods": [
-    { "id": "necropolis", "name": "Necropolis Craft & Coffins", "description": "Core Necropolis corpse-crafting in a 2D 64-plot Morgue & Coffin Locker UI with magnetic auto-collect and Undertaker Arimor.", "version": "1.0.0", "compatibleClientVersions": ["0.7.0-beta", "0.7.1-beta", "0.7.2-beta", "0.7.3-beta"], "kind": "feature", "type": "project", "path": "Mods/Source/necropolis", "depends": ["Game"], "leagues": "listed", "settings": true }
+    {
+      "id": "necropolis",
+      "name": "Necropolis Craft & Coffins",
+      "author": "sodaveins",
+      "description": "Core Necropolis corpse-crafting in a 2D 64-plot Morgue & Coffin Locker UI with magnetic auto-collect and Undertaker Arimor.",
+      "version": "1.0.0",
+      "compatibleClientVersions": ["0.7.0-beta", "0.7.1-beta", "0.7.2-beta", "0.7.3-beta"],
+      "kind": "feature",
+      "type": "project",
+      "path": "Mods/Source/necropolis",
+      "depends": ["Game"],
+      "leagues": "listed",
+      "settings": true
+    }
   ]
 }
