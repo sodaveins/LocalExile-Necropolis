@@ -58,11 +58,11 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 4. Open Leagues → Modules and enable Necropolis Craft & Coffins for your league.
 
 ### 2. Client Plugin Setup (LECE `>=1.6.0`)
-### Because this mod includes a native 2D client UI (`necropolis.Client.dll`), make sure **LECE 1.6.0+** is installed and active in your client setup so the Morgue, Coffin Locker, and HUD widget render properly in-game.
+ Because this mod includes a native 2D client UI (`necropolis.Client.dll`), make sure **LECE 1.6.0+** is installed and active in your client setup so the Morgue, Coffin Locker, and HUD widget render properly in-game.
 
 ---
 
-## Repository Structure
+ Repository Structure
 
 ```text
 LocalExile-Necropolis/
@@ -79,8 +79,9 @@ LocalExile-Necropolis/
         ├── Client/                # LECE 1.6.0+ ImGui UI (Morgue, Locker, HUD)
         └── sql/updates/world/     # Automatic SQLite world database migrations
 ```
-### Contributing & Forking
-### Pull requests, balance tweaks, and forks are welcome! If you are using an AI coding assistant (Cursor, Claude Code, Antigravity, Windsurf, etc.), point it to AGENTS.md first—it contains the exact build layout, packet contracts, and Waypoint release packaging rules.
+Contributing & Forking
+Pull requests, balance tweaks, and forks are welcome! 
+If you are using an AI coding assistant (Cursor, Claude Code, Antigravity, Windsurf, etc.), point it to AGENTS.md first—it contains the exact build layout, packet contracts, and Waypoint release packaging rules.
 
 
 
