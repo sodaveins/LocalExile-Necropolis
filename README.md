@@ -33,11 +33,9 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 
 ## Screenshots
 
-<!--
 | 64-Plot Morgue Grid | Coffin Locker & Filters |
 | :---: | :---: |
 | ![Morgue Grid](docs/screenshots/morgue.png) | ![Coffin Locker](docs/screenshots/locker.png) |
--->
 
 ---
 
