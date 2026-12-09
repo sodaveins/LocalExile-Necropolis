@@ -63,7 +63,7 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
    ```
 3. Find Necropolis Craft & Coffins and click Install.
 
-4. Open Leagues → Modules and enable Necropolis Craft & Coffins for your league.
+Module in All Leagues should be automatically 'on' by default.
 
 ### 2. Client Plugin Setup (LECE `>=1.6.0`)
  Because this mod includes a native 2D client UI (`necropolis.Client.dll`), make sure **LECE 1.6.0+** is installed and active in your client setup so the Morgue, Coffin Locker, and HUD widget render properly in-game.
