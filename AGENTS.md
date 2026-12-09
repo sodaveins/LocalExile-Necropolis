@@ -10,6 +10,7 @@ This repository holds **Necropolis Craft & Coffins** (`id: necropolis`), a dual-
 | **Display Name** | `Necropolis Craft & Coffins` |
 | **Kind & League Scope** | `feature`, `"leagues": "all"` (`depends: ["Game"]`) |
 | **Target Server Versions** | LocalExile `0.7.0-beta` – `0.7.3-beta` (`3.29.3c`, `3.29.3d` client builds) |
+| **Mod Version** | `1.0.3` |
 | **Client Extension (LECE)** | `nativeClient.required: false`, `sdkVersionRange: >=1.6.0 <2.0.0` (`necropolis.Client.dll`) |
 | **Architecture** | Dual-sided (`necropolis.dll` on Gateway + `necropolis.Client.dll` on LECE, communicating over channel `"necropolis"`) |
 
@@ -31,6 +32,7 @@ This repository holds **Necropolis Craft & Coffins** (`id: necropolis`), a dual-
         ├── icon.png                               # Mod icon bundled into releases
         ├── README.md                              # Detailed Waypoint Overview & command reference
         ├── NecropolisMessages.cs                  # Shared wire DTOs & channel constants ("necropolis")
+        ├── NecropolisCoffinFilter.cs              # Shared tag/sub-tag coffin filter & auto-delete rules
         ├── Server/
         │   ├── necropolis.csproj                  # Server project -> necropolis.dll
         │   ├── NecropolisMod.cs                   # IMod entry point, drops, commands, settings sync
@@ -71,8 +73,9 @@ The Gateway server is the **sole authority** for all game state, RNG, validation
 ### Client (`Mods/necropolis/Client/` -> `necropolis.Client.dll`)
 The LECE `1.6.0` client module (`NecropolisClientMod : IClientMod`) is a **stateless/view-only presentation layer**:
 - Renders the PoE-styled Dear ImGui interface (`IOverlayService`): **Morgue Craft** tab (64-plot `14x7` interactive graveyard, live `Tier Rating`, `Active Craft Modifiers`, top base previews, and **Reward Tray**), **Coffin Locker** tab (responsive grid with multi-layer category/base/mod/tag filters and bulk selection), auto-collect HUD toast (`DrawCoffinToast`), and the compact Hideout coffin widget left of the Skill Bar (`DrawHideoutWidget`).
-- **Never** mutates inventory, coffins, crafting outcomes, or persistence locally. Every user action sends a request DTO (`MorgueBuryMsg`, `MorgueUnburyMsg`, `MorgueAutoBuryMsg`, `MorgueCraftMsg`, `MorgueClaimMsg`, `MorgueCollectMsg`, `MorgueWithdrawMsg`, `MorgueSetAutoLootMsg`, `MorgueSetToastDurationMsg`) and re-renders from the authoritative `MorgueStateSyncMsg` snapshot (including `MorguePreviewDto` prefix/suffix weights, rerolls, and special craft effects).
-- **Click-Through Guard:** `NecropolisClientMod` tracks the screen-space bounds of the Morgue window (`_morgueRect`) and Hideout widget (`_widgetRect`) and suppresses mouse `Down`/`Up`/`Wheel` events via `Input.OnMouse` (`e.Handled = true`) whenever the cursor is over a visible Necropolis window.
+- **Never** mutates inventory, coffins, crafting outcomes, or persistence locally. Every user action sends a request DTO (`MorgueBuryMsg`, `MorgueUnburyMsg`, `MorgueAutoBuryMsg`, `MorgueCraftMsg`, `MorgueClaimMsg`, `MorgueCollectMsg`, `MorgueWithdrawMsg`, `MorgueSetAutoLootMsg`, `MorgueSetToastDurationMsg`, `MorgueSetAutoDeleteFilterMsg`, `MorgueDeleteCoffinsMsg`) and re-renders from the authoritative `MorgueStateSyncMsg` snapshot (including `MorguePreviewDto` prefix/suffix weights, rerolls, special craft effects, `AdjacencyEffectMultiplier`, and `AutoDeleteEnabled`/`AutoDeleteRules`).
+- **Click-Through & `Esc` Navigation:** `NecropolisClientMod` tracks the screen-space bounds of the Morgue window (`_morgueRect`) and Hideout widget (`_widgetRect`), suppresses mouse `Down`/`Up`/`Wheel` events via `Input.OnMouse` (`WantCaptureMouse`) when mod windows are open, and handles `Esc` via both `Overlay.ShortcutPressed` (`OverlayShortcut.Escape`) and `Input.OnKey` (`0x1B`) to cleanly close all modal windows, reset drag/paint state, and return keyboard focus to PoE.
+- **Toast & Drag-and-Drop:** `CoffinToastMsg` includes `OwnedCount` and `IsDeleted` for live locker-count badges and auto-delete crimson toasts; the Morgue Craft sidebar supports stack grouping, Drag-and-Drop with live adjacency/row/column bonus previews, and Quick Deposit ("Paint" mode).
 
 ### Shared Wire Contract (`Mods/necropolis/NecropolisMessages.cs`)
 - `NecropolisMessages.cs` is compiled directly into **both** `necropolis.dll` and `necropolis.Client.dll` over channel `NecropolisProtocol.Channel` (`"necropolis"`), transported via `ServerBridgeLite` (`HostRuleset 0xA0` + `NMCK` chunking).
@@ -86,7 +89,8 @@ The LECE `1.6.0` client module (`NecropolisClientMod : IClientMod`) is a **state
   - `necropolis_coffin_locker`: account/league-scoped persistent coffin storage.
   - `necropolis_morgue_slots`: character-scoped 64-slot graveyard layout (`slot_id` `0..63`).
   - `necropolis_reward_tray`: character-scoped crafted item output buffer (prevents re-crafting while non-empty).
-- **Immutable released migrations:** Never edit, delete, or renumber already-released SQL files in `sql/updates/world/`. Any schema or default-data fix must be added as a new dated SQL file (`YYYY_MM_DD_NNNNNN_<description>.sql`) using idempotent statements (`CREATE TABLE IF NOT EXISTS`, `INSERT OR IGNORE`).
+- **Immutable released migrations:** Never edit, delete, or renumber already-released SQL files in `sql/updates/world/` (or `Migrations/*.sql`). Any schema or default-data fix must be added as a new dated SQL file (`YYYY_MM_DD_NNNNNN_<description>.sql`) using idempotent statements (`CREATE TABLE IF NOT EXISTS`, `INSERT OR IGNORE`).
+- **Preserve native locker sync:** Never modify `SyncNativeLockerInventoryAsync` or `NecropolisStorage1` logic.
 - **Transactional coffin safety:** Moving coffins between inventory, `necropolis_coffin_locker`, `necropolis_morgue_slots`, and `necropolis_reward_tray` must be guarded under `_dbLock` and executed atomically (SQLite transactions where multiple rows/tables change) so a failed craft, crash, or disconnect never duplicates or destroys coffins or crafted items.
 - **Restart requirement:** Because `sql/updates/world/` migrations are loaded at Gateway startup, any change to SQL migrations requires restarting the server (`Gateway`) and noting it in `README.md`.
 
@@ -102,6 +106,7 @@ The LECE `1.6.0` client module (`NecropolisClientMod : IClientMod`) is a **state
   dotnet build Mods/necropolis/Client/necropolis.Client.csproj -c Release -nologo -v:minimal
   ```
 - Keep `bin/` and `obj/` out of git commits.
+- **Local iteration workflow:** During local development iterations, never push to GitHub or update PRs; deploy builds to `C:\Users\gothboiclicker\LocalExile` and log changes in `current_update_progress.md`. Clear `current_update_progress.md` only after publishing a GitHub release.
 - **In-game verification:** Test in a live LocalExile session launched via `scripts/dev/live.ps1` (or `LocalExile.exe` in a release). Verify `/mod` loads `necropolis` cleanly, `/mod_reload necropolis` and `/mod_disable necropolis` leave no `an unloaded mod is still in memory` warnings, and both LECE 2D UI and vanilla fallback commands work.
 
 ### Version & Metadata Synchronization

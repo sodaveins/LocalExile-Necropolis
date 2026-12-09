@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <Compile Include="..\NecropolisMessages.cs" Link="Shared\NecropolisMessages.cs" />
+    <Compile Include="..\NecropolisCoffinFilter.cs" Link="Shared\NecropolisCoffinFilter.cs" />
     <None Include="..\mod.json" Link="mod.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
