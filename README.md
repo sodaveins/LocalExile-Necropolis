@@ -35,7 +35,6 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 - **Estimated Craft Result (Simulation):** Preview your crafting odds before committing your coffins — see which modifiers are **More Likely** or **Less Likely** to roll, and hover over any tag to inspect multi-mod probabilities.
 - **Fast Burial & "Paint" Mode:** Drag and drop coffins onto individual graves or simply hold Left Mouse Button and sweep across the grid to fill entire rows and columns in seconds.
 - **Smart Coffin Locker & Auto-Delete:** Organize hundreds of coffins effortlessly with stack grouping, color-coded tag filters (`More`, `Tier Rating`, `Scarcer`), and an automatic filter that clears out unwanted or low-iLvl coffins on pickup.
-- **Authentic PoE 3.29 Integration:** Crafted items seamlessly follow 3.29 socket mechanics (default White sockets with rare attribute-weighted coloured rolls) and come with full Reward Tray and hotkey support.
 - **Customizable League Experience:** Easily tweak coffin drop rates, auto-pickup radius, and league pacing directly through Waypoint mod settings or `settings.json`.
 ---
 
