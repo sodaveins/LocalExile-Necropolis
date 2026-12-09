@@ -11,7 +11,7 @@
       <img src="https://img.shields.io/badge/LECE_SDK-%3E%3D1.6.0-purple?style=flat-square" alt="LECE SDK" />
     </a>
     <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases">
-      <img src="https://img.shields.io/badge/Release-v1.0.3-brightgreen?style=flat-square" alt="Release" />
+      <img src="https://img.shields.io/badge/Release-v1.0.0-brightgreen?style=flat-square" alt="Release" />
     </a>
     <img src="https://img.shields.io/badge/Architecture-Dual--Sided_(Server_%2B_Client)-orange?style=flat-square" alt="Dual-Sided" />
   </p>
@@ -25,17 +25,14 @@
 
 Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker**, arrange corpse adjacency chains across a **64-plot interactive 2D Morgue**, and forge high-tier rare or unique items through **Undertaker Arimor**.
 
-> **Note:** **Lantern of Arimor** and **Allflame Embers** are intentionally not included in `v1.x.x` to keep the focus on corpse-crafting.
+> **Note:** **Lantern of Arimor** and **Allflame Embers** are intentionally not included in `v1.0.0` to keep the focus on corpse-crafting.
 
 ---
 
 ## Key Features
 
 - **2D 64-Plot Morgue Grid:** Interactive graveyard layout supporting row/column adjacency chains, corpse family synergies, mod-tier weight multipliers, socket/link modifiers, and craft preview breakdowns before burial.
-- **Drag-and-Drop with Live Adjacency Preview:** Drag coffins directly from the Morgue Craft locker sidebar onto graveyard plots with real-time highlights of affected neighbors/rows/columns and live green bonus calculations `(+N)` / `(+N%)`.
-- **Quick Deposit ("Paint" Mode):** Select a coffin stack and hold Left Mouse Button while dragging across empty graveyard plots to rapidly bury one coffin per slot.
 - **Coffin Locker & Magnetic Auto-Collect:** Dedicated stash UI with category filters, search, quick-transfer into Morgue plots, and configurable magnetic auto-pickup for dropped coffins.
-- **Instant Morgue Access & `Esc` Navigation:** Click the HUD coffin icon next to the skill bar to open Morgue Craft directly, and press `Esc` at any time to close modal windows cleanly and return input focus to the game.
 - **Undertaker Arimor & Reward Tray:** Full NPC integration and persistent reward tray for claiming crafted items safely across sessions.
 - **Dual-Sided Architecture:** Authoritative server-side crafting, persistence (`SQLite` migrations), and drop logic paired with a responsive client-side `LECE` overlay (`necropolis.Client.dll`).
 - **Configurable Settings:** Tune drop rates, auto-collect radius, and league behavior via `settings.json` or the Waypoint mod settings panel.
