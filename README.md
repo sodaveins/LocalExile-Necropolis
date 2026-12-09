@@ -10,8 +10,8 @@
     <a href="https://github.com/LocalExile/LocalExile-ClientExtender/">
       <img src="https://img.shields.io/badge/LECE_SDK-%3E%3D1.6.0-purple?style=flat-square" alt="LECE SDK" />
     </a>
-    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases/tag/necropolis-v1.0.3">
-      <img src="https://img.shields.io/badge/Release-v1.0.3-brightgreen?style=flat-square" alt="Release" />
+    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases/tag/necropolis-v1.0.4">
+      <img src="https://img.shields.io/badge/Release-v1.0.4-brightgreen?style=flat-square" alt="Release" />
     </a>
     <img src="https://img.shields.io/badge/Architecture-Dual--Sided_(Server_%2B_Client)-orange?style=flat-square" alt="Dual-Sided" />
   </p>
@@ -31,14 +31,11 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 
 ## Key Features
 
-- **2D 64-Plot Morgue Grid:** Interactive graveyard layout supporting row/column adjacency chains, corpse family synergies, mod-tier weight multipliers, socket/link modifiers, and craft preview breakdowns before burial.
-- **Drag-and-Drop with Live Adjacency Preview:** Drag coffins directly from the Morgue Craft locker sidebar onto graveyard plots with real-time highlights of affected neighbors, rows, and columns plus live green bonus previews `(+N)` / `(+N%)`.
-- **Quick Deposit ("Paint" Mode):** Select a coffin stack and hold Left Mouse Button while sweeping across empty graveyard plots (including diagonals) to rapidly bury one coffin per slot.
-- **Coffin Locker & Magnetic Auto-Collect:** Dedicated stash UI with category filters, search, quick-transfer into Morgue plots, and configurable magnetic auto-pickup for dropped coffins.
-- **Redesigned Locker Cards & Filter Chips:** Updated Coffin Locker cards with `# Lv. <Monster>` headers and top-right tag badges, unified filter tag and monster-type chips, and top-level sorting by **Stack Size (Owned)** and **Corpse Level**.
-- **Upgraded HUD Coffin Toasts:** Auto-collect and auto-delete notifications positioned right above the XP bar in a two-line card format (`+ # Lv. <Monster> (Owned: #)` + tag badge) with duration-scaled fade animations.
-- **Direct Morgue Access & `Esc` Navigation:** Click the HUD coffin icon next to the skill bar to open Morgue Craft directly, and press `Esc` at any time to close any open mod window cleanly and return input focus to the game.
-- **Undertaker Arimor & Reward Tray:** Full NPC integration and persistent reward tray for claiming crafted items safely across sessions.
+- **2D 64-Plot Morgue Grid:** Interactive graveyard layout supporting row/column adjacency chains, corpse family synergies, exact `ModGroup`-aware `Tier Rating` previews, socket/link modifiers, and craft preview breakdowns before burial.
+- **Estimated Craft Result (Simulation):** Click **Estimate Result** below **Craft Item** to run a 200-iteration Monte Carlo simulation displaying `More Likely` (`>= 20%`) and `Less Likely` (`< 20%`) modifier odds with pastel tag highlighting and opaque hover tooltips (`1+`, `2+`, `3+`).
+- **Drag-and-Drop & Quick Deposit ("Paint" Mode):** Drag coffins from the Morgue Craft locker sidebar onto graveyard plots with live neighbor/row/column bonus previews `(+N)` / `(+N%)`, or hold Left Mouse Button while sweeping across empty plots to rapidly bury coffins.
+- **Coffin Locker, Pastel Filters & Auto-Delete:** Dedicated stash UI with unified `More` / `Tier Rating` / `Scarcer` filter chips, pastel tag color-coding, Monster Type icons, stack grouping (`×N`), sorting by **Stack** / **Lvl**, and **Auto-Delete Filtered Coffins** with tag/sub-tag rules and a minimum `iLvl` threshold.
+- **PoE 3.29 Socket Rules & Undertaker Arimor:** Crafted items follow native 3.29 socket generation (White sockets by default with rare attribute-weighted coloured rolls), with full NPC integration, Reward Tray, and `Esc` navigation.
 - **Dual-Sided Architecture:** Authoritative server-side crafting, persistence (`SQLite` migrations), and drop logic paired with a responsive client-side `LECE` overlay (`necropolis.Client.dll`).
 - **Configurable Settings:** Tune drop rates, auto-collect radius, and league behavior via `settings.json` or the Waypoint mod settings panel.
 
@@ -48,7 +45,7 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 
 | 64-Plot Morgue Grid | Coffin Locker & Filters |
 | :---: | :---: |
-| ![Morgue Grid](docs/screenshots/morgue.png?v=1.0.3) | ![Coffin Locker](docs/screenshots/locker.png?v=1.0.3) |
+| ![Morgue Grid](docs/screenshots/morgue.png?v=1.0.4) | ![Coffin Locker](docs/screenshots/locker.png?v=1.0.4) |
 
 ---
 
