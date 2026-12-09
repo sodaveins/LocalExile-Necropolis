@@ -31,14 +31,12 @@ Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker*
 
 ## Key Features
 
-- **2D 64-Plot Morgue Grid:** Interactive graveyard layout supporting row/column adjacency chains, corpse family synergies, exact `ModGroup`-aware `Tier Rating` previews, socket/link modifiers, and craft preview breakdowns before burial.
-- **Estimated Craft Result (Simulation):** Click **Estimate Result** below **Craft Item** to run a 200-iteration Monte Carlo simulation displaying `More Likely` (`>= 20%`) and `Less Likely` (`< 20%`) modifier odds with pastel tag highlighting and opaque hover tooltips (`1+`, `2+`, `3+`).
-- **Drag-and-Drop & Quick Deposit ("Paint" Mode):** Drag coffins from the Morgue Craft locker sidebar onto graveyard plots with live neighbor/row/column bonus previews `(+N)` / `(+N%)`, or hold Left Mouse Button while sweeping across empty plots to rapidly bury coffins.
-- **Coffin Locker, Pastel Filters & Auto-Delete:** Dedicated stash UI with unified `More` / `Tier Rating` / `Scarcer` filter chips, pastel tag color-coding, Monster Type icons, stack grouping (`×N`), sorting by **Stack** / **Lvl**, and **Auto-Delete Filtered Coffins** with tag/sub-tag rules and a minimum `iLvl` threshold.
-- **PoE 3.29 Socket Rules & Undertaker Arimor:** Crafted items follow native 3.29 socket generation (White sockets by default with rare attribute-weighted coloured rolls), with full NPC integration, Reward Tray, and `Esc` navigation.
-- **Dual-Sided Architecture:** Authoritative server-side crafting, persistence (`SQLite` migrations), and drop logic paired with a responsive client-side `LECE` overlay (`necropolis.Client.dll`).
-- **Configurable Settings:** Tune drop rates, auto-collect radius, and league behavior via `settings.json` or the Waypoint mod settings panel.
-
+- **Full Necropolis Graveyard Crafting:** Collect coffins from slain monsters, visit Undertaker Arimor, and design deterministic endgame gear across a 64-plot morgue grid with live row, column, and neighbor synergy previews.
+- **Estimated Craft Result (Simulation):** Preview your crafting odds before committing your coffins — see which modifiers are **More Likely** or **Less Likely** to roll, and hover over any tag to inspect multi-mod probabilities.
+- **Fast Burial & "Paint" Mode:** Drag and drop coffins onto individual graves or simply hold Left Mouse Button and sweep across the grid to fill entire rows and columns in seconds.
+- **Smart Coffin Locker & Auto-Delete:** Organize hundreds of coffins effortlessly with stack grouping, color-coded tag filters (`More`, `Tier Rating`, `Scarcer`), and an automatic filter that clears out unwanted or low-iLvl coffins on pickup.
+- **Authentic PoE 3.29 Integration:** Crafted items seamlessly follow 3.29 socket mechanics (default White sockets with rare attribute-weighted coloured rolls) and come with full Reward Tray and hotkey support.
+- **Customizable League Experience:** Easily tweak coffin drop rates, auto-pickup radius, and league pacing directly through Waypoint mod settings or `settings.json`.
 ---
 
 ## Screenshots
