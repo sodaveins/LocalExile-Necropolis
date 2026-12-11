@@ -107,9 +107,6 @@ public sealed partial class NecropolisMorgueUI
         mod.Lifetime.Own(GameEvents.Command(id, "necro_preview",
             "/necro_preview [archetype] — preview CraftSummary & Top-5 probable bases",
             OnPreviewCommandAsync));
-        mod.Lifetime.Own(GameEvents.Command(id, "necro_craft",
-            "/necro_craft [archetype] — craft item from buried coffins into the Reward Tray",
-            OnCraftCommandAsync));
         mod.Lifetime.Own(GameEvents.Command(id, "necro_claim",
             "/necro_claim [all] — open Reward Tray window or claim all crafted items to inventory",
             OnClaimCommandAsync));
@@ -617,31 +614,6 @@ public sealed partial class NecropolisMorgueUI
         await SendDetailedPreviewAsync(player, summary, topBases);
     }
 
-    async Task OnCraftCommandAsync(Player player, string[] args)
-    {
-        if (player.Commands is null)
-            return;
-
-        string? archetype = args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]) ? args[0] : null;
-        var outcome = _service.ExecuteMorgueCraft(player, archetype);
-        if (!outcome.Success || outcome.Result is null)
-        {
-            await player.Commands.Reply(outcome.Error ?? "Craft failed.");
-            return;
-        }
-
-        var itemsCatalog = global::Game.ItemsFor(player);
-        string itemsText = string.Join(", ", outcome.Result.Items.Select(it =>
-        {
-            string baseName = itemsCatalog.ByHash(it.TypeHash)?.Name ?? "Item";
-            return $"{it.Rarity} {baseName} (Q{it.Quality}%, Frac={it.FracturedCount}{(it.Split ? ", Split" : "")}{(it.Mirrored ? ", Mirrored" : "")})";
-        }));
-
-        await player.Commands.Reply(
-            $"Crafted {outcome.Result.Items.Count} item(s) from {outcome.Result.Summary.CorpseCount} buried coffins: {itemsText}");
-        await OpenRewardTrayAsync(player);
-    }
-
     async Task OnClaimCommandAsync(Player player, string[] args)
     {
         if (player.Commands is null)
@@ -693,7 +665,7 @@ public sealed partial class NecropolisMorgueUI
         if (summary is not null)
             await SendDetailedPreviewAsync(player, summary, topBases);
         else
-            await mp.Tell("Tip: /necro_collect -> /necro_bury <0..63> (or /necro_bury_auto) -> /necro_craft");
+            await mp.Tell("Tip: /necro_collect -> /necro_bury <0..63> (or /necro_bury_auto) -> craft in the Morgue UI (/necro)");
     }
 
     async Task SendPreviewSummaryLineAsync(Player player, string? archetype)

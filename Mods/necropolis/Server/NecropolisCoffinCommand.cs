@@ -10,7 +10,7 @@ namespace Necropolis;
 /// </summary>
 internal static class NecropolisCoffinCommand
 {
-    enum TagModKind { More, Rarer, Tier, Condensing }
+    enum TagModKind { More, Scarcer, TierRating }
 
     static readonly Dictionary<string, string> CategoryAliases = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -46,9 +46,8 @@ internal static class NecropolisCoffinCommand
     static readonly Dictionary<string, TagModKind> TagModAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["more"] = TagModKind.More, ["increased"] = TagModKind.More, ["inc"] = TagModKind.More,
-        ["rarer"] = TagModKind.Rarer, ["scarcer"] = TagModKind.Condensing,
-        ["tier"] = TagModKind.Tier,
-        ["cond"] = TagModKind.Condensing, ["condensing"] = TagModKind.Condensing,
+        ["scarcer"] = TagModKind.Scarcer, ["cond"] = TagModKind.Scarcer, ["condensing"] = TagModKind.Scarcer, ["rarer"] = TagModKind.Scarcer,
+        ["tier"] = TagModKind.TierRating, ["tierrating"] = TagModKind.TierRating, ["tier_rating"] = TagModKind.TierRating, ["rating"] = TagModKind.TierRating,
     };
 
     static readonly Dictionary<string, string[]> SpecialAliases = new(StringComparer.OrdinalIgnoreCase)
@@ -57,15 +56,27 @@ internal static class NecropolisCoffinCommand
         ["split"] = ["Split"],
         ["mirror"] = ["Mirror"], ["mirrored"] = ["Mirror"],
         ["copy"] = ["AdditionalItemChance"], ["additionalcopy"] = ["AdditionalItemChance"], ["additionalitem"] = ["AdditionalItemChance"],
-        ["explicit"] = ["AdditionalExplicitMod"], ["addexplicit"] = ["AdditionalExplicitMod"], ["explicitmod"] = ["AdditionalExplicitMod"],
+        ["explicit"] = ["AdditionalExplicitMod", "MinusExplicitMod"], ["addexplicit"] = ["AdditionalExplicitMod"], ["explicitmod"] = ["AdditionalExplicitMod"],
+        ["minusexplicit"] = ["MinusExplicitMod"], ["lessexplicit"] = ["MinusExplicitMod"],
         ["quality"] = ["Quality"], ["qual"] = ["Quality"],
-        ["links"] = ["MinSocketsUpTo6", "MinSocketsUpTo5", "RerollLinks2", "RerollLinks1"],
-        ["sockets"] = ["MinSocketsUpTo6", "MinSocketsUpTo5", "RerollSockets2", "RerollSockets1"],
-        ["link"] = ["RerollLinks2", "MinSocketsUpTo6"],
-        ["socket"] = ["MinSocketsUpTo6", "RerollSockets2"],
+        ["links"] = ["MinSocketsUpTo6", "MinSocketsUpTo5", "MinSocketsUpTo4", "RerollLinks2", "RerollLinks1"],
+        ["sockets"] = ["MinSocketsUpTo6", "MinSocketsUpTo5", "MinSocketsUpTo4", "RerollSockets2", "RerollSockets1"],
+        ["link"] = ["RerollLinks2", "MinSocketsUpTo6", "MinSocketsUpTo5", "MinSocketsUpTo4"],
+        ["socket"] = ["MinSocketsUpTo6", "MinSocketsUpTo5", "MinSocketsUpTo4", "RerollSockets2"],
         ["influence"] = ["ShaperElderInfluence", "ConquerorInfluence"], ["inf"] = ["ShaperElderInfluence", "ConquerorInfluence"],
         ["shaper"] = ["ShaperElderInfluence"], ["elder"] = ["ShaperElderInfluence"], ["conqueror"] = ["ConquerorInfluence"],
-        ["unique"] = ["Perandus1", "Veruso1", "Phrecia1", "Nevalius1", "Grattus1"],
+        ["corrupt"] = ["Corrupt", "Corrupt1", "CorruptedImplicit", "CorruptItem"],
+        ["corrupted"] = ["Corrupt", "Corrupt1", "CorruptedImplicit", "CorruptItem"],
+        ["exclusive"] = ["ExclusiveMods", "ExclusiveModRating"], ["haunted"] = ["ExclusiveMods", "ExclusiveModRating"],
+        ["random"] = ["ReplaceWithRandomMod", "ReplaceWithRandomModAOE"],
+        ["randommod"] = ["ReplaceWithRandomMod", "ReplaceWithRandomModAOE"],
+        ["replacemod"] = ["ReplaceWithRandomMod", "ReplaceWithRandomModAOE"],
+        ["adjacentrandom"] = ["ReplaceWithRandomModAOE"], ["aoerandom"] = ["ReplaceWithRandomModAOE"],
+        ["sell"] = ["SellPrice", "SellPriceImplicit"], ["sellprice"] = ["SellPrice", "SellPriceImplicit"], ["vendor"] = ["SellPrice", "SellPriceImplicit"],
+        ["tierrating"] = ["ModCondensing"], ["rating"] = ["ModCondensing"],
+        ["requires"] = ["RequiresBeast", "RequiresConstruct", "RequiresDemon", "RequiresEldritch", "RequiresHumanoid", "RequiresUndead"],
+        ["matching"] = ["RequiresBeast", "RequiresConstruct", "RequiresDemon", "RequiresEldritch", "RequiresHumanoid", "RequiresUndead"],
+        ["unique"] = ["Perandus1", "Perandus2", "Veruso1", "Veruso2", "Phrecia1", "Phrecia2", "Nevalius1", "Nevalius2", "Grattus1", "Grattus2"],
         ["adj"] = ["BeastCorpseEffect", "UndeadCorpseEffect", "HumanoidCorpseEffect", "ConstructCorpseEffect", "DemonCorpseEffect"],
         ["adjacent"] = ["BeastCorpseEffect", "UndeadCorpseEffect", "HumanoidCorpseEffect", "ConstructCorpseEffect", "DemonCorpseEffect"],
         ["row"] = ["RowEffect"], ["roweffect"] = ["RowEffect"],
@@ -180,7 +191,7 @@ internal static class NecropolisCoffinCommand
             string catExample = categoryName ?? "Demon";
             await player.Commands.Reply(
                 $"Invalid combination: '{specDesc}' is a global special modifier and cannot be combined with tag '{tagDesc}'. " +
-                $"Use '/necro_coffin {lvlExample} {catExample} {specDesc}' or combine '{tagDesc}' with: More, Rarer, Tier, Cond.");
+                $"Use '/necro_coffin {lvlExample} {catExample} {specDesc}' or combine '{tagDesc}' with: More, Scarcer, TierRating.");
             return;
         }
 
@@ -234,7 +245,7 @@ internal static class NecropolisCoffinCommand
             }
             else if (tagName is not null)
             {
-                TagModKind[] kinds = [TagModKind.More, TagModKind.Rarer, TagModKind.Condensing];
+                TagModKind[] kinds = [TagModKind.More, TagModKind.Scarcer, TagModKind.TierRating];
                 var valid = kinds
                     .Select(k => ResolveTagMod(catalog, tagName, k, rng))
                     .Where(m => m is not null)
@@ -244,7 +255,7 @@ internal static class NecropolisCoffinCommand
             }
             else if (tagMod is not null)
             {
-                if (tagMod.Value == TagModKind.Tier)
+                if (tagMod.Value == TagModKind.TierRating)
                 {
                     mod = catalog.CraftingModById.GetValueOrDefault("ModCondensing");
                 }
@@ -272,44 +283,23 @@ internal static class NecropolisCoffinCommand
 
         var (sampleVarietyId, sampleHash16) = catalog.SampleVarietyForCorpseType(corpseType);
         var itemsCatalog = global::Game.ItemsFor(player);
-        var modPlayer = Program.PlayerOf(player);
-        var inv = global::Game.ItemsOf(player);
-        byte targetRow = PlayerInventories.MainInventory;
-
         int inInv = 0;
         int onGround = 0;
         for (int n = 0; n < amount; n++)
         {
             var coffin = NecropolisCoffin.Create(itemsCatalog, corpseLevel, corpseType, sampleVarietyId, sampleHash16, mod);
-            if (inv.Fits(targetRow, coffin, global::Game.ShapeOf))
-            {
-                var placed = inv.AddStacked(targetRow, coffin, global::Game.ShapeOf);
-                List<uint> removed = [.. placed.Changed.Select(i => i.Id)];
-                List<InventoryItem> added = [.. placed.Changed, .. placed.Added];
-                await modPlayer.Send(
-                    InstanceItems.InventoryChange(PlayerInventories.InventoryId(targetRow), inv.NextRevision(targetRow), removed, added),
-                    $"0x00bf /necro_coffin {mod.Id}");
+            if (await NecropolisMorgueService.DeliverToMainInventoryOrGroundAsync(player, coffin, $"/necro_coffin {mod.Id}", includeCoordsInGroundLog: true))
                 inInv++;
-            }
-            else if (player.Instance is { } instance)
-            {
-                var at = modPlayer.Position;
-                var (x, y) = player.Layout.Walkable is { } walks && !walks(at.X, at.Y) ? player.Layout.Near(at) : at;
-                var ground = new WorldItemObject(x, y, coffin);
-                uint id = instance.Ground.Add(ground, player, shared: false);
-                await global::Game.SendWorldCreate(player, id,
-                    () => InstanceEntities.CreateObject(id, InstanceEntities.ObjectTypeHash(WorldItemObject.MetadataPath), ground.Blob(justDropped: true)),
-                    $"0x02bb /necro_coffin 0x{id:x} at ({x}, {y})", wake: true, awaitBirth: false);
+            else if (player.Instance is not null)
                 onGround++;
-            }
         }
 
         if (morgueUi is not null && inInv > 0)
             await morgueUi.PushMorgueStateAsync(player);
 
-        string summary = NecropolisCoffin.FormatNote(corpseLevel, corpseType.Name, mod.Id, NecropolisCoffin.BuildStats(mod));
+        string modSummary = NecropolisMorgueUI.FormatStatsText(NecropolisCoffin.BuildStats(mod), mod.Id, catalog);
         string locInfo = onGround > 0 ? $" ({inInv} in inventory, {onGround} dropped on ground)" : "";
-        await player.Commands.Reply($"Spawned {amount}x Filled Coffin{locInfo}: {summary}");
+        await player.Commands.Reply($"Spawned {amount}x Filled Coffin{locInfo}: Lv.{corpseLevel} {corpseType.Name} | {modSummary}");
     }
 
     static NecropolisCraftingModEntry? ResolveTagMod(NecropolisCatalogSnapshot catalog, string tag, TagModKind kind, Random rng)
@@ -317,8 +307,8 @@ internal static class NecropolisCoffinCommand
         string[] candidateIds = kind switch
         {
             TagModKind.More => [$"More{tag}ModWeighting2", $"More{tag}ModWeighting1"],
-            TagModKind.Rarer or TagModKind.Tier => [$"Rarer{tag}ModWeighting2", $"Rarer{tag}ModWeighting1"],
-            TagModKind.Condensing => [$"{tag}ModCondensing2", $"{tag}ModCondensing1"],
+            TagModKind.TierRating => [$"Rarer{tag}ModWeighting2", $"Rarer{tag}ModWeighting1"],
+            TagModKind.Scarcer => [$"{tag}ModCondensing2", $"{tag}ModCondensing1"],
             _ => [],
         };
 
@@ -338,10 +328,10 @@ internal static class NecropolisCoffinCommand
         await player.Commands.Reply("=== /necro_coffin Smart Constructor ===");
         await player.Commands.Reply("  Tag syntax:     /necro_coffin [iLVL] [Category] [Tag] [TagMod] [Amount]");
         await player.Commands.Reply("  Special syntax: /necro_coffin [iLVL] [Category] [Special] [Amount]");
-        await player.Commands.Reply("  Examples: /necro_coffin 84 Demon Speed More 3 | /necro_coffin 84 Rarer | /necro_coffin 84 Mirror 2");
+        await player.Commands.Reply("  Examples: /necro_coffin 84 Demon Speed More 3 | /necro_coffin 84 TierRating | /necro_coffin 84 Mirror 2");
         await player.Commands.Reply("  Categories: Demon, Construct, Undead, Beast, Humanoid, Eldritch");
         await player.Commands.Reply("  Tags: Life, Mana, Speed, Crit, Fire, Cold, Lightning, Chaos, Physical, Defences, Attribute, Resistance, Gem, Caster, Attack, Minion, Elemental");
-        await player.Commands.Reply("  Tag Modifiers (tag only): More (Increased), Rarer (Scarcer), Tier, Cond (Condensing)");
-        await player.Commands.Reply("  Special Modifiers (no tag): Fracture, Split, Mirror, Copy, Explicit, Quality, Links, Sockets, Influence, Unique, Adj, Row, Col, Base");
+        await player.Commands.Reply("  Tag Modifiers (tag only): More (Increased), Scarcer (Cond/Rarer), TierRating (Tier/Rating)");
+        await player.Commands.Reply("  Special Modifiers (no tag): Fracture, Split, Mirror, Copy, Explicit, MinusExplicit, Quality, Links, Sockets, Influence, Corrupt, Exclusive, RandomMod, SellPrice, Unique, Adj, Row, Col, Base");
     }
 }

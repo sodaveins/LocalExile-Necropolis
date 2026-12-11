@@ -54,7 +54,64 @@ public sealed class NecropolisMorgueService
         SyncSettingsToDb(_settings);
     }
 
-    public NecropolisSettings GetSettings() => _settings;
+    internal static byte[] GetAccessibleInventoryRows(Player player) =>
+        global::Game.ExpandedInventoryGranted(player)
+            ? [PlayerInventories.MainInventory, PlayerInventories.ExpandedInventory]
+            : [PlayerInventories.MainInventory];
+
+    internal static byte? TryFindFitInventoryRow(PlayerInventories inv, bool expanded, Item item) =>
+        inv.Fits(PlayerInventories.MainInventory, item, global::Game.ShapeOf)
+            ? PlayerInventories.MainInventory
+            : (expanded && inv.Fits(PlayerInventories.ExpandedInventory, item, global::Game.ShapeOf)
+                ? PlayerInventories.ExpandedInventory
+                : null);
+
+    internal static async Task AddStackedToInventoryAsync(
+        PlayerInventories inv,
+        IPlayer modPlayer,
+        byte row,
+        Item item,
+        string logContext)
+    {
+        var placed = inv.AddStacked(row, item, global::Game.ShapeOf);
+        var removed = placed.Changed.Select(i => i.Id).ToList();
+        var added = placed.Changed.Concat(placed.Added).ToList();
+        await modPlayer.Send(
+            InstanceItems.InventoryChange(PlayerInventories.InventoryId(row), inv.NextRevision(row), removed, added),
+            logContext);
+    }
+
+    internal static async Task<bool> DeliverToMainInventoryOrGroundAsync(
+        Player player,
+        Item item,
+        string commandTag,
+        bool includeCoordsInGroundLog = false)
+    {
+        var modPlayer = Program.PlayerOf(player);
+        var inv = global::Game.ItemsOf(player);
+        const byte targetRow = PlayerInventories.MainInventory;
+
+        if (inv.Fits(targetRow, item, global::Game.ShapeOf))
+        {
+            await AddStackedToInventoryAsync(inv, modPlayer, targetRow, item, $"0x00bf {commandTag}");
+            return true;
+        }
+
+        if (player.Instance is { } instance)
+        {
+            var at = modPlayer.Position;
+            var (x, y) = player.Layout.Walkable is { } walks && !walks(at.X, at.Y) ? player.Layout.Near(at) : at;
+            var ground = new WorldItemObject(x, y, item);
+            uint id = instance.Ground.Add(ground, player, shared: false);
+            string groundLog = includeCoordsInGroundLog
+                ? $"0x02bb {commandTag} 0x{id:x} at ({x}, {y})"
+                : $"0x02bb {commandTag} 0x{id:x}";
+            await global::Game.SendWorldCreate(player, id,
+                () => InstanceEntities.CreateObject(id, InstanceEntities.ObjectTypeHash(WorldItemObject.MetadataPath), ground.Blob(justDropped: true)),
+                groundLog, wake: true, awaitBirth: false);
+        }
+        return false;
+    }
 
     static string WorldDbPath => GameData.DefaultPath;
 
@@ -561,9 +618,7 @@ public sealed class NecropolisMorgueService
     {
         var inv = global::Game.ItemsOf(player);
         var modPlayer = Program.PlayerOf(player);
-        byte[] rows = global::Game.ExpandedInventoryGranted(player)
-            ? [PlayerInventories.MainInventory, PlayerInventories.ExpandedInventory]
-            : [PlayerInventories.MainInventory];
+        byte[] rows = GetAccessibleInventoryRows(player);
 
         var collected = new List<NecropolisCoffinData>();
         foreach (byte row in rows)
@@ -632,11 +687,7 @@ public sealed class NecropolisMorgueService
             if (id <= 0 || !coffinsById.TryGetValue(id, out var target))
                 continue;
 
-            byte? destRow = inv.Fits(PlayerInventories.MainInventory, target.Item, global::Game.ShapeOf)
-                ? PlayerInventories.MainInventory
-                : (expanded && inv.Fits(PlayerInventories.ExpandedInventory, target.Item, global::Game.ShapeOf)
-                    ? PlayerInventories.ExpandedInventory
-                    : null);
+            byte? destRow = TryFindFitInventoryRow(inv, expanded, target.Item);
 
             if (destRow is not byte row)
             {
@@ -709,11 +760,7 @@ public sealed class NecropolisMorgueService
             if (target is null)
                 break;
 
-            byte? destRow = inv.Fits(PlayerInventories.MainInventory, target.Item, global::Game.ShapeOf)
-                ? PlayerInventories.MainInventory
-                : (expanded && inv.Fits(PlayerInventories.ExpandedInventory, target.Item, global::Game.ShapeOf)
-                    ? PlayerInventories.ExpandedInventory
-                    : null);
+            byte? destRow = TryFindFitInventoryRow(inv, expanded, target.Item);
 
             if (destRow is not byte row)
             {
@@ -725,12 +772,7 @@ public sealed class NecropolisMorgueService
             if (popped is null)
                 break;
 
-            var placed = inv.AddStacked(row, popped.Item, global::Game.ShapeOf);
-            var removed = placed.Changed.Select(i => i.Id).ToList();
-            var added = placed.Changed.Concat(placed.Added).ToList();
-            await modPlayer.Send(
-                InstanceItems.InventoryChange(PlayerInventories.InventoryId(row), inv.NextRevision(row), removed, added),
-                $"0x00bf withdraw coffin {popped.Id} from Necropolis Locker");
+            await AddStackedToInventoryAsync(inv, modPlayer, row, popped.Item, $"0x00bf withdraw coffin {popped.Id} from Necropolis Locker");
             moved++;
 
             if (lockerId is not null)
@@ -879,9 +921,7 @@ public sealed class NecropolisMorgueService
         // 2. Fallback: take the first Filled Coffin from MainInventory / ExpandedInventory.
         var inv = global::Game.ItemsOf(player);
         var modPlayer = Program.PlayerOf(player);
-        byte[] rows = global::Game.ExpandedInventoryGranted(player)
-            ? [PlayerInventories.MainInventory, PlayerInventories.ExpandedInventory]
-            : [PlayerInventories.MainInventory];
+        byte[] rows = GetAccessibleInventoryRows(player);
 
         foreach (byte row in rows)
         {
@@ -1151,11 +1191,7 @@ public sealed class NecropolisMorgueService
         var modPlayer = Program.PlayerOf(player);
         bool expanded = global::Game.ExpandedInventoryGranted(player);
 
-        byte? destRow = inv.Fits(PlayerInventories.MainInventory, target.Item, global::Game.ShapeOf)
-            ? PlayerInventories.MainInventory
-            : (expanded && inv.Fits(PlayerInventories.ExpandedInventory, target.Item, global::Game.ShapeOf)
-                ? PlayerInventories.ExpandedInventory
-                : null);
+        byte? destRow = TryFindFitInventoryRow(inv, expanded, target.Item);
 
         if (destRow is not byte row)
             return (false, "Inventory is full! Make room and try again.");
@@ -1171,12 +1207,7 @@ public sealed class NecropolisMorgueService
                 return (false, "That item was already claimed.");
         }
 
-        var placed = inv.AddStacked(row, target.Item, global::Game.ShapeOf);
-        var removed = placed.Changed.Select(i => i.Id).ToList();
-        var added = placed.Changed.Concat(placed.Added).ToList();
-        await modPlayer.Send(
-            InstanceItems.InventoryChange(PlayerInventories.InventoryId(row), inv.NextRevision(row), removed, added),
-            $"0x00bf claim Necropolis RewardTray item {trayId}");
+        await AddStackedToInventoryAsync(inv, modPlayer, row, target.Item, $"0x00bf claim Necropolis RewardTray item {trayId}");
 
         return (true, null);
     }

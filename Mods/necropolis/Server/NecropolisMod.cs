@@ -57,8 +57,6 @@ public sealed class NecropolisMod : IMod, IDisposable
         }));
 
         mod.Lifetime.Own(GameEvents.Drops.Add(id, OnDrops));
-        mod.Lifetime.Own(GameEvents.ItemModsWire.Add(id, OnItemModsWire));
-        mod.Lifetime.Own(GameEvents.ItemExtraMods.Add(id, OnItemExtraMods));
         mod.Lifetime.Own(GameEvents.Command(id, "necro_coffin",
             "/necro_coffin [iLVL] [Category] [Tag|Special] [TagMod] [Amount] | help — smart coffin constructor",
             OnCoffinCommand));
@@ -112,7 +110,13 @@ public sealed class NecropolisMod : IMod, IDisposable
 
         int corpseLevel = Math.Clamp(roll.Monster.Level + levelBonus, 1, 100);
         var corpseType = catalog.ResolveCorpseType(roll.Monster.VarietyId);
-        var mod = catalog.RollCraftingMod(corpseLevel, rng);
+        double highTierMult = roll.Monster.Rarity switch
+        {
+            MonsterRarity.Rare => 1.5,
+            MonsterRarity.Unique => 3.0,
+            _ => 1.0,
+        };
+        var mod = catalog.RollCraftingMod(corpseLevel, rng, highTierMult);
         if (mod is null)
             return;
 
@@ -130,20 +134,6 @@ public sealed class NecropolisMod : IMod, IDisposable
         {
             _context?.Log($"Dropped Filled Coffin: Lv.{corpseLevel} {corpseType.Name} ({roll.Monster.VarietyId}) -> {mod.Id}");
         }
-    }
-
-    static ItemModsWireExtension OnItemModsWire(Item item)
-    {
-        if (item.TypeHash != NecropolisCoffin.FilledCoffinTypeHash)
-            return default;
-        return default;
-    }
-
-    static IReadOnlyList<ItemMod>? OnItemExtraMods(Item item)
-    {
-        if (item.TypeHash != NecropolisCoffin.FilledCoffinTypeHash)
-            return null;
-        return null;
     }
 
     Task OnCoffinCommand(Player player, string[] args) =>
@@ -222,30 +212,8 @@ public sealed class NecropolisMod : IMod, IDisposable
             graves, catalog, itemsCatalog, itemRolls, uniqueCatalog, Random.Shared, archetype, adjacencyEffectMultiplier);
         var topBases = NecropolisCraftingEngine.PreviewTopBases(result.Summary, catalog, itemsCatalog, 3);
 
-        var modPlayer = Program.PlayerOf(player);
-        byte targetRow = PlayerInventories.MainInventory;
         foreach (var crafted in result.Items)
-        {
-            if (inv.Fits(targetRow, crafted, global::Game.ShapeOf))
-            {
-                var placed = inv.AddStacked(targetRow, crafted, global::Game.ShapeOf);
-                List<uint> removed = [.. placed.Changed.Select(i => i.Id)];
-                List<InventoryItem> added = [.. placed.Changed, .. placed.Added];
-                await modPlayer.Send(
-                    InstanceItems.InventoryChange(PlayerInventories.InventoryId(targetRow), inv.NextRevision(targetRow), removed, added),
-                    "0x00bf /necro_craft_test");
-            }
-            else if (player.Instance is { } instance)
-            {
-                var at = modPlayer.Position;
-                var (x, y) = player.Layout.Walkable is { } walks && !walks(at.X, at.Y) ? player.Layout.Near(at) : at;
-                var ground = new WorldItemObject(x, y, crafted);
-                uint groundId = instance.Ground.Add(ground, player, shared: false);
-                await global::Game.SendWorldCreate(player, groundId,
-                    () => InstanceEntities.CreateObject(groundId, InstanceEntities.ObjectTypeHash(WorldItemObject.MetadataPath), ground.Blob(justDropped: true)),
-                    $"0x02bb /necro_craft_test 0x{groundId:x}", wake: true, awaitBirth: false);
-            }
-        }
+            await NecropolisMorgueService.DeliverToMainInventoryOrGroundAsync(player, crafted, "/necro_craft_test");
 
         string sourceLabel = usedInventory ? "inventory" : "test-set";
         string topText = topBases.Count > 0

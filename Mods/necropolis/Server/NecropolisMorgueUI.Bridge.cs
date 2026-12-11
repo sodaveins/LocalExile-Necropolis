@@ -394,7 +394,7 @@ public sealed partial class NecropolisMorgueUI
             }
 
             string tag = ResolveShortTag(c.CraftingModId, rawMod);
-            string summary = FormatCompactToastSummary(c, catalog, rawMod);
+            string summary = FormatCompactToastSummary(c, rawMod);
             await _bridge.TrySendAsync(
                 player,
                 new CoffinToastMsg(c.CorpseLevel, c.CorpseType, tag, summary, isDeleted, ownedCount),
@@ -424,15 +424,13 @@ public sealed partial class NecropolisMorgueUI
         return "Special";
     }
 
-    static string FormatCompactToastSummary(NecropolisCoffinData data, NecropolisCatalogSnapshot catalog, string rawMod)
+    static string FormatCompactToastSummary(NecropolisCoffinData data, string rawMod)
     {
         string id = data.CraftingModId;
         if (id.Equals("ModCondensing", StringComparison.OrdinalIgnoreCase))
             return "Modifier Tier Rating";
         if (id.StartsWith("More", StringComparison.OrdinalIgnoreCase) && id.Contains("ModWeighting", StringComparison.OrdinalIgnoreCase))
             return $"{ResolveShortTag(id, rawMod)} More";
-        if (id.StartsWith("Scarcer", StringComparison.OrdinalIgnoreCase) && id.Contains("ModWeighting", StringComparison.OrdinalIgnoreCase))
-            return $"{ResolveShortTag(id, rawMod)} Scarcer";
         if (id.StartsWith("Rarer", StringComparison.OrdinalIgnoreCase) && id.Contains("ModWeighting", StringComparison.OrdinalIgnoreCase))
             return $"{ResolveShortTag(id, rawMod)} Tier Rating";
         if (id.Contains("Condensing", StringComparison.OrdinalIgnoreCase))
@@ -455,8 +453,6 @@ public sealed partial class NecropolisMorgueUI
             return "Column Effect";
         if (id.Contains("Corrupt", StringComparison.OrdinalIgnoreCase))
             return "Corrupt";
-        if (id.Contains("Tier", StringComparison.OrdinalIgnoreCase))
-            return "Tier Rating";
 
         string clean = rawMod.Replace('—', '-').Replace('–', '-').Replace("?", "");
         return clean.Length > 40 ? clean[..37] + "..." : clean;
@@ -522,8 +518,16 @@ public sealed partial class NecropolisMorgueUI
 
             var (globalTierCutHint, tagTierCutHints) = NecropolisCraftingEngine.ComputeTierCutHints(
                 summary,
-                topBases.Count > 0 ? topBases[0].BaseType : null,
+                topBases,
+                itemsCatalog,
                 global::Game.RollsFor(player));
+
+            int maxBaseSockets = topBases.Count > 0
+                ? NecropolisCraftingEngine.GetMaxPossibleSockets(topBases.Select(b => b.BaseType), summary.FinalItemLevel)
+                : 6;
+            int effectiveMinLinks = maxBaseSockets > 0
+                ? Math.Min(summary.MinLinkedSockets, maxBaseSockets)
+                : 0;
 
             var tagDtos = allTags
                 .Select(t => new MorgueTagEffectDto(
@@ -579,10 +583,11 @@ public sealed partial class NecropolisMorgueUI
                 ImplicitRerolls: summary.ImplicitRerolls,
                 SocketRerolls: summary.SocketRerolls,
                 LinkRerolls: summary.LinkRerolls,
-                MinLinkedSockets: summary.MinLinkedSockets,
+                MinLinkedSockets: effectiveMinLinks,
                 RollBaseHigherLevelCount: summary.RollBaseHigherLevelCount,
                 SpecialEffects: specialEffects,
-                GlobalTierCutHint: globalTierCutHint);
+                GlobalTierCutHint: globalTierCutHint,
+                MaxPossibleBaseSockets: maxBaseSockets);
         }
 
         var tray = _service.GetRewardTray(player);
@@ -663,9 +668,7 @@ public sealed partial class NecropolisMorgueUI
     static int CountInventoryCoffins(Player player)
     {
         var inv = global::Game.ItemsOf(player);
-        byte[] rows = global::Game.ExpandedInventoryGranted(player)
-            ? [PlayerInventories.MainInventory, PlayerInventories.ExpandedInventory]
-            : [PlayerInventories.MainInventory];
+        byte[] rows = NecropolisMorgueService.GetAccessibleInventoryRows(player);
         int count = 0;
         foreach (byte row in rows)
         {
@@ -799,17 +802,20 @@ public sealed partial class NecropolisMorgueUI
         return tail.Replace('_', ' ');
     }
 
-    static string FormatModText(NecropolisCoffinData data, NecropolisCatalogSnapshot catalog)
-    {
-        if (data.Stats.Count == 0)
-            return data.CraftingModId;
+    static string FormatModText(NecropolisCoffinData data, NecropolisCatalogSnapshot catalog) =>
+        FormatStatsText(data.Stats, data.CraftingModId, catalog);
 
-        var parts = new List<string>(data.Stats.Count);
-        foreach (var st in data.Stats)
+    internal static string FormatStatsText(IReadOnlyList<NecropolisStatValue> stats, string modId, NecropolisCatalogSnapshot catalog)
+    {
+        if (stats.Count == 0)
+            return modId;
+
+        var parts = new List<string>(stats.Count);
+        foreach (var st in stats)
         {
             if (!catalog.StatIdByRow.TryGetValue(st.Stat, out string? statId))
             {
-                parts.Add($"{data.CraftingModId}: {st.Value}");
+                parts.Add($"{modId}: {st.Value}");
                 continue;
             }
             parts.Add(HumanizeStat(statId, st.Value));
@@ -838,6 +844,16 @@ public sealed partial class NecropolisMorgueUI
 
         switch (statId)
         {
+            case "necropolis_this_and_adjacent_graves_random_when_buried":
+                return "Randomizes the crafting effect of this and adjacent corpses when buried";
+            case "necropolis_random_craft_rare_crafts_more_common":
+                return "Replaces a crafted explicit modifier with a random modifier";
+            case "necropolis_minimum_linked_sockets_+_up_to_4":
+                return $"{(value >= 0 ? "+" : "")}{value} Minimum Linked Sockets (up to 4)";
+            case "necropolis_minimum_linked_sockets_+_up_to_5":
+                return $"{(value >= 0 ? "+" : "")}{value} Minimum Linked Sockets (up to 5)";
+            case "necropolis_minimum_linked_sockets_+_up_to_6":
+                return $"{(value >= 0 ? "+" : "")}{value} Minimum Linked Sockets (up to 6)";
             case "necropolis_reroll_links_x_times":
                 return $"Reroll Links {value} Times";
             case "necropolis_reroll_sockets_x_times":
