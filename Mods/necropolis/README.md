@@ -1,74 +1,19 @@
 # Necropolis Craft & Coffins
 
-Implements the core corpse-crafting mechanic from the Necropolis league for LocalExile.
+Turn crafting from a routine currency sink into a precise, controlled process. Collect crafting corpses across Wraeclast, arrange them on the 64-grave Morgue grid, and calculate mod odds and tier thresholds before committing a single craft.
 
-Instead of visiting a separate graveyard instance, all coffin management and crafting take place inside a clean, PoE-styled 2D interface featuring a 64-plot Morgue Graveyard (with adjacency chains and live base/modifier previews) and an adaptive Coffin Locker grid with multi-layer tag filters. You can open the interface via chat commands, by talking to **Undertaker Arimor** in your Hideout, or through the compact coffin icon next to your Skill Bar in the Hideout.
+## Key Features
+- **Calculated Crafting:** Shape your mod pool and push high tiers using *Weight*, *Scarcer*, and *Tier Rating* corpses.
+- **Live Craft Preview:** Simulate your graveyard layout in real time to check mod odds and tier thresholds before crafting.
+- **64-Grave Morgue Grid:** Build synergies with *Adjacent*, *Row*, and *Column* effects, affect *Monster Types* or give in to the thrill of *Random*.
+- **Coffin Locker & Auto-Filter:** Store hundreds of corpses, filter by tags, auto-loot drops, auto-delete unwanted mods, and auto-bury in one click.
+- **QoL Morgue Features:** Paint corpses across graves, rearrange with drag-and-drop, and more coming in the next updates!
+- **Presets & Smart Fill:** *Coming soon...*
 
-With magnetic Auto-Collect enabled in the settings, Filled Coffins are automatically picked up within a configurable radius and deposited straight into your Coffin Locker with a brief HUD notification—so they never clutter your inventory like in the original league. *(Lantern of Arimoor and Allflame Embers are intentionally omitted to keep the focus on deterministic crafting.)*
+## Requirements & Installation
+- **Dual-Sided Mod (Requires LECE):** Crafting without the client UI is not implemented, so **LECE** is required on the client.
+- **Installation:** Install via **Waypoint**, or copy the `necropolis` folder into both your server `Mods` folder and `LocalExile/Client/Mods`.
 
-## Features
-
-- **64-Plot Morgue Graveyard & Estimated Craft Result:** Place Filled Coffins into an interactive 14×7 graveyard grid with adjacency, row, and column effect chains, smart auto-bury clustering, live `Tier Rating` (`cuts up to T#`), `Active Craft Modifiers`, and on-demand Monte Carlo modifier odds via **Estimate Result**.
-- **Drag-and-Drop with Live Adjacency Preview:** Drag coffins directly from the Morgue Craft locker sidebar onto graveyard plots with real-time highlights of affected neighbors/rows/columns and live green bonus calculations `(+N)` / `(+N%)`.
-- **Quick Deposit ("Paint" Mode):** Select a coffin stack and hold Left Mouse Button while dragging across empty graveyard plots to rapidly bury one coffin per slot.
-- **Adaptive Coffin Locker & Auto-Delete:** Full-width responsive grid with multi-layer filtering (search, corpse category, base tags, modifier types `All`/`More`/`Tier Rating`/`Scarcer`, and `More Tags` / `Reset Filters`), bulk deletion, and **Auto-Delete Filtered Coffins** with tag/sub-tag rules and minimum `iLvl` threshold.
-- **Magnetic Auto-Collect:** Automatically collects dropped Filled Coffins within a configurable radius directly into your Coffin Locker and displays a customizable HUD toast (`+ Coffin Stored: ...`).
-- **Instant Morgue Access & `Esc` Navigation:** Click the HUD coffin icon next to the skill bar to open Morgue Craft directly, and press `Esc` at any time to close modal windows cleanly and return focus to the game.
-- **Hideout Integration:** Talk to **Undertaker Arimor** (`Visit Necropolis` / `View Necropolis Corpses`), use the compact coffin widget next to the Skill Bar, or use `/necro_morgue` / `/necro_locker`.
-- **Reward Tray:** Persistent crafted item output supporting Fractured, Split, Mirrored, and Additional Copy outcomes.
-
-## Chat Commands & Syntax
-
-- `/necro_morgue` — Opens the 2D Morgue Craft & Coffin Locker interface.
-- `/necro_locker` — Opens the interface directly on the Coffin Locker tab.
-- `/necro_autoloot <on|off>` — Toggles magnetic auto-pickup and auto-deposit of coffins on maps.
-- `/necro_arimor` — Spawns Undertaker Arimor next to you in your Hideout.
-- `/necro_coffin [iLVL] [Category] [Tag/Special] [TagMod] [Amount]` — Spawns custom Filled Coffins for testing or crafting (run `/necro_coffin help` for full parameter lists).
-
-### Examples
-
-```text
-/necro_coffin 84 Demon Speed Rarer 5
-/necro_coffin 84 Undead Fracture 2
-/necro_coffin 84 Rarer
-```
-
-## Settings
-
-Editable in **Waypoint** (with live two-way sync to ImGui and `world.db`):
-
-| Setting | Default | Description |
-|---|---|---|
-| `coffin_drop_rate_multiplier` | `1.0` | Multiplier for the base Filled Coffin drop chance from monsters (`0.1–5.0`, step `0.1`). |
-| `boss_guaranteed_coffin` | `true` | Guarantee at least one Filled Coffin drops when slaying a map or act boss. |
-| `auto_collect_coffins` | `true` | Automatically pick up dropped Filled Coffins within radius directly into the Coffin Locker. |
-| `auto_collect_radius` | `140` | Radius (in game units) for magnetic auto-collection (`50–300`, step `10`). |
-| `toast_duration_sec` | `3.5` | Duration in seconds of the auto-collect toast notification (`0.0–10.0`, step `0.5`; `0.0` disables). |
-| `adjacency_effect_multiplier` | `1.0` | Multiplier for graveyard adjacency, row, and column bonuses (`0.5–2.0`, step `0.1`). |
-| `show_hideout_widget` | `true` | Show the compact Necropolis coffin icon widget to the left of the Skill Bar in Hideout. |
-| `enableMonsterDrops` | `true` | Allow slain monsters to drop Filled Coffins with Necropolis crafting mods. |
-| `coffinDropChancePct` | `3.0` | Base percentage chance for a normal monster to drop a Filled Coffin (`0–100`, step `0.5`). |
-| `debugLogging` | `false` | Log Necropolis catalog loads and coffin drops to the Gateway console. |
-
-## Installation
-
-### Via Waypoint
-1. Add the mod repository URL in Waypoint's **Browse** panel (or install `necropolis-1.0.4.zip` from disk).
-2. Enable **Necropolis Craft & Coffins** on the **Mods** page.
-3. Start or restart the server so the `sql/updates/world/` migrations are applied.
-
-### Manual Installation
-1. Extract `necropolis-1.0.4.zip` into `Mods/Binaries/necropolis/` in your LocalExile directory (so `mod.json`, `necropolis.dll`, `necropolis.Client.dll`, `settings.json`, `icon.png`, `README.md`, and `sql/` sit inside `Mods/Binaries/necropolis/`).
-2. Start or restart LocalExile (`LocalExile.exe`) so the Gateway loads the mod and applies `sql/updates/world/` migrations.
-3. For the 2D in-game UI, ensure **LECE (NativeMods)** is enabled in Waypoint (`sdkVersionRange: >=1.6.0 <2.0.0`, client builds `3.29.3c` / `3.29.3d`).
-
-### Troubleshooting Client UI (Manual Client Setup)
-Waypoint occasionally installs only the server files and skips the client folder. If the 2D Morgue/Locker interface does not open in-game:
-- **From Release / Binaries:** Copy `necropolis.Client.dll` (and `necropolis.Client.pdb` if present) from `LocalExile/Mods/Binaries/necropolis/` (or from `necropolis-1.0.4.zip`) into `LocalExile/Client/Mods/necropolis/` so the final path is `LocalExile/Client/Mods/necropolis/necropolis.Client.dll`.
-- **From Source:** Run `dotnet build Mods/Source/necropolis/Client/necropolis.Client.csproj -c Release` and copy the compiled `necropolis.Client.dll` into `LocalExile/Client/Mods/necropolis/`.
-
-## Compatibility
-
-- **LocalExile:** `0.7.0-beta` – `0.7.3-beta`
-- **Client Builds:** `3.29.3c`, `3.29.3d`
-- **LECE SDK:** `>=1.6.0 <2.0.0` (optional; graceful fallback when disabled)
+## Commands
+- `/necro` — Open the Necropolis Morgue & Coffin Locker interface (or use the HUD button).
+- `/necro_coffin` — Spawn specific crafting corpses for testing and experimentation.

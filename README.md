@@ -10,8 +10,8 @@
     <a href="https://github.com/LocalExile/LocalExile-ClientExtender/">
       <img src="https://img.shields.io/badge/LECE_SDK-%3E%3D1.6.0-purple?style=flat-square" alt="LECE SDK" />
     </a>
-    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases/tag/necropolis-v1.0.4">
-      <img src="https://img.shields.io/badge/Release-v1.0.4-brightgreen?style=flat-square" alt="Release" />
+    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases/tag/necropolis-v1.0.5">
+      <img src="https://img.shields.io/badge/Release-v1.0.5-brightgreen?style=flat-square" alt="Release" />
     </a>
     <img src="https://img.shields.io/badge/Architecture-Dual--Sided_(Server_%2B_Client)-orange?style=flat-square" alt="Dual-Sided" />
   </p>
@@ -21,70 +21,41 @@
 
 ## Overview
 
-**Necropolis Craft & Coffins** brings Path of Exile's Necropolis corpse-crafting mechanic into **LocalExile** with a custom native 2D interface powered by **LECE (LocalExile Client Extensions)**.
-
-Collect filled coffins in zones, manage them inside a dedicated **Coffin Locker**, arrange corpse adjacency chains across a **64-plot interactive 2D Morgue**, and forge high-tier rare or unique items through **Undertaker Arimor**.
-
-> **Note:** **Lantern of Arimor** and **Allflame Embers** are intentionally not included in `v1.x.x` to keep the focus on corpse-crafting.
+Turn crafting from a routine currency sink into a precise, controlled process. Collect crafting corpses across Wraeclast, arrange them on the 64-grave Morgue grid, and calculate mod odds and tier thresholds before committing a single craft.
 
 ---
 
 ## Key Features
+- **Calculated Crafting:** Shape your mod pool and push high tiers using *Weight*, *Scarcer*, and *Tier Rating* corpses.
+- **Live Craft Preview:** Simulate your graveyard layout in real time to check mod odds and tier thresholds before crafting.
+- **64-Grave Morgue Grid:** Build synergies with *Adjacent*, *Row*, and *Column* effects, affect *Monster Types* or give in to the thrill of *Random*.
+- **Coffin Locker & Auto-Filter:** Store hundreds of corpses, filter by tags, auto-loot drops, auto-delete unwanted mods, and auto-bury in one click.
+- **QoL Morgue Features:** Paint corpses across graves, rearrange with drag-and-drop, and more coming in the next updates!
+- **Presets & Smart Fill:** *Coming soon...*
 
-- **Full Necropolis Graveyard Crafting:** Collect coffins from slain monsters, visit Undertaker Arimor, and design deterministic endgame gear across a 64-plot morgue grid with live row, column, and neighbor synergy previews.
-- **Estimated Craft Result (Simulation):** Preview your crafting odds before committing your coffins — see which modifiers are **More Likely** or **Less Likely** to roll, and hover over any tag to inspect multi-mod probabilities.
-- **Fast Burial & "Paint" Mode:** Drag and drop coffins onto individual graves or simply hold Left Mouse Button and sweep across the grid to fill entire rows and columns in seconds.
-- **Smart Coffin Locker & Auto-Delete:** Organize hundreds of coffins effortlessly with stack grouping, color-coded tag filters (`More`, `Tier Rating`, `Scarcer`), and an automatic filter that clears out unwanted or low-iLvl coffins on pickup.
-- **Customizable League Experience:** Easily tweak coffin drop rates, auto-pickup radius, and league pacing directly through Waypoint mod settings or `settings.json`.
 ---
 
 ## Screenshots
 
 | 64-Plot Morgue Grid | Coffin Locker & Filters |
 | :---: | :---: |
-| ![Morgue Grid](docs/screenshots/morgue.png?v=1.0.4) | ![Coffin Locker](docs/screenshots/locker.png?v=1.0.4) |
+| ![Morgue Grid](docs/screenshots/morgue.png?v=1.0.5) | ![Coffin Locker](docs/screenshots/locker.png?v=1.0.5) |
 
 ---
 
-## Installation
+## Requirements & Installation
 
-### 1. Install via Waypoint (Recommended)
-1. Open **Waypoint** → **Browse** tab.
-
-2. Add this repository URL:
-   ```text
-   https://github.com/sodaveins/LocalExile-Necropolis
-   ```
-3. Find Necropolis Craft & Coffins and click Install.
-
-Module in All Leagues should be automatically 'on' by default.
-
-### 2. Client Plugin Setup (LECE `>=1.6.0`)
- Because this mod includes a native 2D client UI (`necropolis.Client.dll`), make sure **LECE 1.6.0+** is installed and active in your client setup so the Morgue, Coffin Locker, and HUD widget render properly in-game.
+- **Dual-Sided Mod (Requires LECE):** Crafting without the client UI is not implemented, so **LECE** is required on the client.
+- **Install via Waypoint (Recommended):** Open **Waypoint** → **Browse**, add `https://github.com/sodaveins/LocalExile-Necropolis`, and install **Necropolis Craft & Coffins**.
+- **Manual Installation:** Copy the `necropolis` folder into both your server `Mods` folder and `LocalExile/Client/Mods`.
 
 ---
 
- Repository Structure
+## Commands
 
-```text
-LocalExile-Necropolis/
-├── mods.json                      # Waypoint repository index
-├── README.md                      # Project documentation
-├── AGENTS.md                      # AI agent architecture & build instructions
-└── Mods/
-    └── necropolis/
-        ├── mod.json               # Mod manifest & metadata
-        ├── settings.json          # Configurable server/drop settings
-        ├── icon.png               # Mod icon (displayed in Waypoint)
-        ├── NecropolisMessages.cs  # Shared network packet/message definitions
-        ├── Server/                # Server-side logic, drops, crafting & DB persistence
-        ├── Client/                # LECE 1.6.0+ ImGui UI (Morgue, Locker, HUD)
-        └── sql/updates/world/     # Automatic SQLite world database migrations
-```
-Contributing & Forking
-Pull requests, balance tweaks, and forks are welcome! 
-If you are using an AI coding assistant (Cursor, Claude Code, Antigravity, Windsurf, etc.), point it to AGENTS.md first—it contains the exact build layout, packet contracts, and Waypoint release packaging rules.
+- `/necro` — Open the Necropolis Morgue & Coffin Locker interface (or use the HUD button).
+- `/necro_coffin` — Spawn specific crafting corpses for testing and experimentation.
 
-
+---
 
 *Coded by the All-Mighty Gemini, Idea by not so all-mighty sodaveins.*
