@@ -15,5 +15,5 @@ Turn crafting from a routine currency sink into a precise, controlled process. C
 - **Installation:** Install via **Waypoint**, or copy the `necropolis` folder into both your server `Mods` folder and `LocalExile/Client/Mods`.
 
 ## Commands
-- `/necro` — Open the Necropolis Morgue & Coffin Locker interface (or use the HUD button).
+- `/necro_morgue` — Open the Necropolis Morgue & Coffin Locker interface (or use the HUD button).
 - `/necro_coffin` — Spawn specific crafting corpses for testing and experimentation.
