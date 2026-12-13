@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using GameServer.Core;
 using GameServer.Core.Protocol.Instance;
 using GameServer.Modding;
@@ -9,30 +8,117 @@ namespace Necropolis;
 
 public sealed partial class NecropolisMorgueUI
 {
+    bool ValidateBridgeCaller(Player player) =>
+        _bridge?.IsPluginReady(player) == true && _service.TryResolveOwner(player, out _);
+
+    static bool TryNormalizeArchetype(string? raw, NecropolisCatalogSnapshot catalog, out string normalized)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || raw.Equals("Auto", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = "Auto";
+            return true;
+        }
+
+        string trimmed = raw.Trim();
+        if (trimmed.Length > 64)
+        {
+            normalized = "Auto";
+            return false;
+        }
+
+        foreach (var t in catalog.CraftItemTypes)
+        {
+            if (t.Row <= 22 && !string.IsNullOrWhiteSpace(t.Name) && t.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = t.Name;
+                return true;
+            }
+        }
+
+        normalized = "Auto";
+        return false;
+    }
+
+    static readonly HashSet<string> AllowedRules = NecropolisCoffinFilter.Groups
+        .SelectMany(group => group.Options.Select(option => option.RuleKey).Append(group.WholeTagKey))
+        .OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+    static bool AreFilterRulesValid(IReadOnlyList<string>? rules)
+    {
+        if (rules is null)
+            return true;
+        if (rules.Count > NecropolisMorgueService.MaxFilterRules)
+            return false;
+
+        foreach (string? rule in rules)
+        {
+            if (rule is null || !AllowedRules.Contains(rule))
+                return false;
+        }
+        return true;
+    }
+
+    static bool AreLockerIdsValid(IReadOnlyList<long> ids)
+    {
+        if (ids.Count == 0 || ids.Count > NecropolisMorgueService.MaxBatchLockerIds)
+            return false;
+        foreach (long id in ids)
+        {
+            if (id <= 0)
+                return false;
+        }
+        return true;
+    }
+
     void RegisterBridgeHandlers(ServerBridgeLite<Player> bridge, IModContext mod)
     {
-        mod.Lifetime.Own(bridge.OnPluginReady(async (player, hs) =>
+        mod.Lifetime.Own(bridge.OnPluginReady(async (player, handshake) =>
         {
-            mod.Log($"LECE {hs.SdkVersion} ready for {Program.PlayerOf(player).Character} (necropolis client UI)");
+            if (!_service.TryResolveOwner(player, out _))
+                return;
+            mod.Log($"LECE ready for {Program.PlayerOf(player).Character} (necropolis client UI)");
             await PushMorgueStateAsync(player);
         }));
 
         mod.Lifetime.Own(bridge.On<MorgueRequestStateMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
             if (req.ArchetypeOverride is not null)
-                _selectedArchetype[player] = string.IsNullOrWhiteSpace(req.ArchetypeOverride) ? "Auto" : req.ArchetypeOverride;
+            {
+                if (!TryNormalizeArchetype(req.ArchetypeOverride, NecropolisCatalog.Current, out string validArch))
+                {
+                    await PushMorgueStateAsync(player, "Invalid crafting item type.");
+                    return;
+                }
+                _selectedArchetype[player] = validArch;
+            }
             await PushMorgueStateAsync(player);
         }, NecropolisProtocol.MsgRequestState));
 
         mod.Lifetime.Own(bridge.On<MorgueEstimateCraftResultMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
             if (req.ArchetypeOverride is not null)
-                _selectedArchetype[player] = string.IsNullOrWhiteSpace(req.ArchetypeOverride) ? "Auto" : req.ArchetypeOverride;
+            {
+                if (!TryNormalizeArchetype(req.ArchetypeOverride, NecropolisCatalog.Current, out string validArch))
+                {
+                    await PushMorgueStateAsync(player, "Invalid crafting item type.");
+                    return;
+                }
+                _selectedArchetype[player] = validArch;
+            }
             await PushMorgueStateAsync(player, includeSimulation: true);
         }, NecropolisProtocol.MsgEstimateCraftResult));
 
-        mod.Lifetime.Own(bridge.On<MorgueCollectMsg>(async (player, _) =>
+        mod.Lifetime.Own(bridge.On<MorgueCollectMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
             var collected = await _service.CollectCoffinsWithDetailsAsync(player);
             int total = _service.GetLockerCoffins(player).Count;
             string toast = collected.Count > 0
@@ -44,17 +130,30 @@ public sealed partial class NecropolisMorgueUI
 
         mod.Lifetime.Own(bridge.On<MorgueWithdrawMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
             int moved;
             bool full;
-            if (req.LockerIds is { Count: > 0 } ids)
+            if (req.LockerIds is { } ids)
             {
+                if (req.LockerId != 0 || !AreLockerIdsValid(ids))
+                {
+                    await PushMorgueStateAsync(player, "Invalid coffin selection for withdraw.");
+                    return;
+                }
                 (moved, full) = await _service.WithdrawMultipleCoffinsToInventoryAsync(player, ids);
+            }
+            else if (req.LockerId > 0)
+            {
+                (moved, full) = await _service.WithdrawMultipleCoffinsToInventoryAsync(player, [req.LockerId]);
             }
             else
             {
-                long? targetId = req.LockerId > 0 ? req.LockerId : null;
-                (moved, full) = await _service.WithdrawCoffinsToInventoryAsync(player, targetId);
+                await PushMorgueStateAsync(player, "Invalid coffin id.");
+                return;
             }
+
             string toast = moved > 0
                 ? $"Withdrew {moved} coffin(s) to inventory{(full ? " (inventory full)" : "")}."
                 : (full ? "Inventory is full!" : "No coffin to withdraw.");
@@ -63,30 +162,67 @@ public sealed partial class NecropolisMorgueUI
 
         mod.Lifetime.Own(bridge.On<MorgueSetAutoLootMsg>(async (player, req) =>
         {
-            _service.SetAutoLootEnabled(req.Enabled);
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
+            _service.SetPreferences(player, autoCollect: req.Enabled);
             await PushMorgueStateAsync(player, $"Auto-Collect Coffins (Radius): {(req.Enabled ? "ON" : "OFF")}");
         }, NecropolisProtocol.MsgSetAutoLoot));
 
         mod.Lifetime.Own(bridge.On<MorgueSetToastDurationMsg>(async (player, req) =>
         {
-            _service.SetToastDurationSec(req.DurationSec);
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+            if (!float.IsFinite(req.DurationSec) || req.DurationSec < 0f || req.DurationSec > 10f)
+            {
+                await PushMorgueStateAsync(player, "Invalid toast duration (expected 0..10s).");
+                return;
+            }
+
+            _service.SetPreferences(player, duration: req.DurationSec);
             await PushMorgueStateAsync(player);
         }, NecropolisProtocol.MsgSetToastDuration));
 
         mod.Lifetime.Own(bridge.On<MorgueSetAutoDeleteFilterMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+            if (req.MinItemLevel is < 0 or > 100 || !AreFilterRulesValid(req.Rules))
+            {
+                await PushMorgueStateAsync(player, "Invalid auto-delete filter payload.");
+                return;
+            }
+
             _service.SetAutoDeleteFilter(player, req.Enabled, req.Rules, req.MinItemLevel);
             await PushMorgueStateAsync(player);
         }, NecropolisProtocol.MsgSetAutoDeleteFilter));
 
         mod.Lifetime.Own(bridge.On<MorgueDeleteCoffinsMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
+            bool hasIds = req.LockerIds is { Count: > 0 };
+            bool hasRules = req.FilterRules is { Count: > 0 };
+            if (hasIds == hasRules)
+                return;
+            if (hasIds && !AreLockerIdsValid(req.LockerIds!))
+            {
+                await PushMorgueStateAsync(player, "Invalid coffin id list.");
+                return;
+            }
+            if (hasRules && !AreFilterRulesValid(req.FilterRules))
+            {
+                await PushMorgueStateAsync(player, "Invalid delete filter rules.");
+                return;
+            }
+
             var catalog = NecropolisCatalog.Current;
             int deleted = 0;
-            if (req.LockerIds is { Count: > 0 } ids)
-                deleted += await _service.DeleteCoffinsBatchAsync(player, ids);
-            if (req.FilterRules is { Count: > 0 } rules)
-                deleted += await _service.DeleteCoffinsByFilterAsync(player, rules, d => FormatModText(d, catalog));
+            if (hasIds)
+                deleted += _service.DeleteCoffinsBatch(player, req.LockerIds!);
+            if (hasRules)
+                deleted += _service.DeleteCoffinsByFilter(player, req.FilterRules!, d => FormatModText(d, catalog));
 
             if (deleted > 0)
                 await PushMorgueStateAsync(player, $"Deleted {deleted} coffin(s) from Coffin Locker.");
@@ -94,29 +230,59 @@ public sealed partial class NecropolisMorgueUI
 
         mod.Lifetime.Own(bridge.On<MorgueBuryMsg>(async (player, req) =>
         {
-            var (ok, msg) = await _service.BuryCoffinAsync(player, req.SlotId, req.LockerId > 0 ? req.LockerId : null);
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+            if (req.SlotId is < 0 or >= NecropolisGraveyardGraph.GraveCount)
+            {
+                await PushMorgueStateAsync(player, $"Invalid grave slot {req.SlotId}.");
+                return;
+            }
+            if (req.LockerId < 0)
+            {
+                await PushMorgueStateAsync(player, $"Invalid coffin id {req.LockerId}.");
+                return;
+            }
+
+            var (_, msg) = await _service.BuryCoffinAsync(player, req.SlotId, req.LockerId > 0 ? req.LockerId : null);
             await PushMorgueStateAsync(player, msg);
         }, NecropolisProtocol.MsgBuryCoffin));
 
         mod.Lifetime.Own(bridge.On<MorgueUnburyMsg>(async (player, req) =>
         {
-            string toast;
-            if (req.SlotId < 0)
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+            if (req.SlotId < -1 || req.SlotId >= NecropolisGraveyardGraph.GraveCount)
             {
-                int cleared = await _service.ClearAllGravesAsync(player);
+                await PushMorgueStateAsync(player, $"Invalid grave slot {req.SlotId}.");
+                return;
+            }
+
+            string toast;
+            if (req.SlotId == -1)
+            {
+                int cleared = _service.ReturnGraves(player);
                 toast = $"Returned {cleared} coffin(s) from Morgue back to Locker.";
             }
             else
             {
-                var (_, msg) = await _service.UnburyCoffinAsync(player, req.SlotId);
-                toast = msg;
+                toast = _service.ReturnGraves(player, req.SlotId) == 1
+                    ? $"Returned coffin from slot #{req.SlotId} to Locker."
+                    : $"Grave slot #{req.SlotId} is empty.";
             }
             await PushMorgueStateAsync(player, toast);
         }, NecropolisProtocol.MsgUnburyCoffin));
 
         mod.Lifetime.Own(bridge.On<MorgueAutoBuryMsg>(async (player, req) =>
         {
-            int buried = await SmartAutoBuryAsync(player, Math.Clamp(req.MaxCount, 1, 64));
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+            if (req.MaxCount is <= 0 or > NecropolisGraveyardGraph.GraveCount)
+            {
+                await PushMorgueStateAsync(player, $"Invalid auto-bury count {req.MaxCount}.");
+                return;
+            }
+
+            int buried = await SmartAutoBuryAsync(player, req.MaxCount);
             await PushMorgueStateAsync(player, buried > 0
                 ? $"Smart Auto-Layout placed {buried} coffin(s) into cluster centers."
                 : "No coffins or empty graves available for Smart Auto-Layout.");
@@ -124,7 +290,18 @@ public sealed partial class NecropolisMorgueUI
 
         mod.Lifetime.Own(bridge.On<MorgueCraftMsg>(async (player, req) =>
         {
-            string? arch = NormalizeArchetypeOverride(req.ArchetypeOverride ?? _selectedArchetype.GetValueOrDefault(player));
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+
+            var catalog = NecropolisCatalog.Current;
+            string? rawArch = req.ArchetypeOverride ?? _selectedArchetype.GetValueOrDefault(player);
+            if (!TryNormalizeArchetype(rawArch, catalog, out string validArch))
+            {
+                await PushMorgueStateAsync(player, "Invalid crafting item type.");
+                return;
+            }
+
+            string? arch = NormalizeArchetypeOverride(validArch);
             var outcome = _service.ExecuteMorgueCraft(player, arch);
             string toast = outcome.Success && outcome.Result is not null
                 ? $"Crafted {outcome.Result.Items.Count} item(s) into Reward Tray!" +
@@ -135,8 +312,16 @@ public sealed partial class NecropolisMorgueUI
 
         mod.Lifetime.Own(bridge.On<MorgueClaimMsg>(async (player, req) =>
         {
+            if (req is null || !ValidateBridgeCaller(player))
+                return;
+            if (req.TrayId < 0)
+            {
+                await PushMorgueStateAsync(player, "Invalid reward item id.");
+                return;
+            }
+
             string toast;
-            if (req.TrayId <= 0)
+            if (req.TrayId == 0)
             {
                 var (claimed, remaining) = await _service.ClaimAllRewardsAsync(player);
                 toast = $"Claimed {claimed} item(s) to inventory ({remaining} remaining).";
@@ -152,21 +337,13 @@ public sealed partial class NecropolisMorgueUI
 
     async Task<bool> OnObjectUseAsync(Player player, InstanceTransfer.UseSkillOnObject use, double requestedAt)
     {
-        uint? lockerStationId = null;
-        foreach (var (id, entry) in player.HideoutEditor.All())
-        {
-            if (entry.Key == "necropolis-locker")
-            {
-                lockerStationId = id;
-                break;
-            }
-        }
-
-        if (lockerStationId is not uint targetId || use.TargetId != targetId)
+        if (!_spawned.ContainsKey((player, use.TargetId)) ||
+            !player.HideoutEditor.TryGet(use.TargetId, out var station) || station.Key != "necropolis-locker" ||
+            !_service.TryResolveOwner(player, out _))
             return false;
 
         var world = Program.WorldOf(player);
-        if (!await world.WalkUpToStation(targetId, requestedAt))
+        if (!await world.WalkUpToStation(use.TargetId, requestedAt))
             return true;
 
         if (_bridge?.IsPluginReady(player) == true)
@@ -175,56 +352,34 @@ public sealed partial class NecropolisMorgueUI
         }
         else
         {
-            await Program.PlayerOf(player).Tell("LECE client UI is not ready. Use /necro_locker to manage your Coffin Stash.");
+            await Program.PlayerOf(player).Tell("LECE client UI is not ready. Connect LECE to manage your Coffin Locker.");
         }
-        return true;
-    }
-
-    async Task<bool> OnUseObjectPacketAsync(Player player, byte[] bytes)
-    {
-        if (bytes.Length < 4 || _bridge?.IsPluginReady(player) != true)
-            return false;
-
-        var use = InstanceTransfer.ReadUseSkillOnObject(bytes);
-        string? doodadType = null;
-        lock (player.HideoutDoodads)
-        {
-            if (player.HideoutDoodads.TryGetValue(use.TargetId, out var doodad))
-                doodadType = doodad.Type;
-        }
-
-        if (doodadType is not (NecropolisLockerHideoutType or NecropolisLockerWorldType))
-            return false;
-
-        await OpenClientMorgueAsync(player, "stash");
         return true;
     }
 
     public async Task OpenClientMorgueAsync(Player player, string mode = "craft", string? toast = null)
     {
-        if (_bridge?.IsPluginReady(player) != true)
+        if (!ValidateBridgeCaller(player))
             return;
 
         string normalizedMode = mode.Equals("stash", StringComparison.OrdinalIgnoreCase) ? "stash" : "craft";
         await PushMorgueStateAsync(player, toast);
-        await _bridge.TrySendAsync(player, new MorgueOpenMsg(true, normalizedMode), NecropolisProtocol.MsgOpenMorgue);
+        await _bridge!.TrySendAsync(player, new MorgueOpenMsg(true, normalizedMode), NecropolisProtocol.MsgOpenMorgue);
     }
 
     static bool IsFilledCoffinGroundItem(WorldItemObject ground) =>
-        ground.Item.TypeHash == NecropolisCoffin.FilledCoffinTypeHash
-        && NecropolisCoffin.TryRead(ground.Item, out var data)
-        && data is not null;
+        ground.Item.TypeHash == NecropolisCoffin.FilledCoffinTypeHash;
 
     async Task OnAreaTickAsync(Player player, double seconds)
     {
-        if (player.Closed || player.LeavingArea || player.PlayerLife == 0 || player.Paused)
+        if (player.Closed || player.LeavingArea || !player.HasClient || player.PlayerLife == 0 || player.Paused)
             return;
 
         if (HideoutCatalog.ByArea(player.Layout.Hash) is not null
             || WaypointCatalog.Areas.Find(player.Layout.Hash) is { IsTown: true })
             return;
 
-        if (!_service.GetAutoLootEnabled() || player.Instance is not { } instance)
+        if (player.Instance is not { } instance || !GameEvents.AllowsLoot(player))
             return;
 
         double now = global::Game.AreaTime(player);
@@ -239,8 +394,8 @@ public sealed partial class NecropolisMorgueUI
         {
             var here = player.Walk.Position(now);
             double radius = _service.GetAutoCollectRadius();
-            var nearby = instance.Ground.Within(here.X, here.Y, radius, IsFilledCoffinGroundItem).ToList();
-            if (nearby.Count == 0)
+            var nearby = instance.Ground.Within(here.X, here.Y, radius, IsFilledCoffinGroundItem);
+            if (nearby.Count == 0 || !_service.TryResolveOwner(player, out var owner) || !_service.GetPreferences(owner).AutoCollect)
                 return;
 
             var catalog = NecropolisCatalog.Current;
@@ -250,19 +405,22 @@ public sealed partial class NecropolisMorgueUI
             var collected = new List<NecropolisCoffinData>(nearby.Count);
             var deleted = new List<NecropolisCoffinData>();
             var batchItems = new List<(Item Coffin, NecropolisCoffinData Data)>(nearby.Count);
-            var removedGroundIds = new List<uint>(nearby.Count);
+            var taken = new List<(uint Id, WorldItemObject Item, (object? By, bool Shared) Origin, GroundAllocation? Held)>(nearby.Count);
             foreach (var (groundId, ground) in nearby)
             {
+                var origin = instance.Ground.Origin(groundId);
+                if (!origin.Shared && !ReferenceEquals(origin.By, player)) continue;
                 if (instance.Ground.AllocatedToOther(groundId, player))
                     continue;
                 if (!player.Connection.WorldOutput.Has(groundId))
                     continue;
                 if (!NecropolisCoffin.TryRead(ground.Item, out var data) || data is null)
                     continue;
+                var held = instance.Ground.AllocationOf(groundId);
                 if (instance.Ground.Take(groundId, ground) is null)
                     continue;
 
-                removedGroundIds.Add(groundId);
+                taken.Add((groundId, ground, origin, held));
                 if (checkDelete && ShouldAutoDeleteCoffin(data, catalog, autoDeleteRules, autoDeleteMinLevel))
                 {
                     deleted.Add(data);
@@ -274,14 +432,17 @@ public sealed partial class NecropolisMorgueUI
                 }
             }
 
-            if (removedGroundIds.Count > 0)
+            if (taken.Count > 0)
             {
-                if (batchItems.Count > 0)
-                    _service.AddCoffinsToLockerBatch(player, batchItems);
-                foreach (uint groundId in removedGroundIds)
-                    await global::Game.SendWorldRemoval(player, groundId, $"0x02bd magnetic auto-loot Filled Coffin 0x{groundId:x}");
-                if (batchItems.Count > 0)
-                    await _service.SyncNativeLockerInventoryAsync(player);
+                try { _service.AddCoffinsToLockerBatch(owner, batchItems); }
+                catch
+                {
+                    foreach (var entry in taken)
+                        instance.Ground.Restore(entry.Id, entry.Item, entry.Origin.By, entry.Origin.Shared, entry.Held);
+                    throw;
+                }
+                foreach (var entry in taken)
+                    await global::Game.SendWorldRemoval(player, entry.Id, $"0x02bd magnetic auto-loot Filled Coffin 0x{entry.Id:x}");
                 await PushMorgueStateAsync(player);
                 if (collected.Count > 0)
                     await SendCoffinToastsAsync(player, collected, isDeleted: false);
@@ -299,13 +460,18 @@ public sealed partial class NecropolisMorgueUI
     {
         if (row is not (PlayerInventories.MainInventory or PlayerInventories.ExpandedInventory))
             return;
+        if (player.Closed || player.LeavingArea || !player.HasClient) return;
+        int inventoryCount = CountInventoryCoffins(player);
+        if (inventoryCount == 0 && _lastInventoryCoffinCount.GetValueOrDefault(player) == 0)
+            return;
+        if (!_service.TryResolveOwner(player, out var owner))
+            return;
 
         // In Hideout or when auto-collect is disabled, only push if InventoryCoffinCount actually changed
         // so moving flasks/currency/gear does not spam full MorgueStateSyncMsg snapshots.
-        if (HideoutCatalog.ByArea(player.Layout.Hash) is not null || !_service.GetAutoLootEnabled())
+        if (HideoutCatalog.ByArea(player.Layout.Hash) is not null || !_service.GetPreferences(owner).AutoCollect)
         {
-            int count = CountInventoryCoffins(player);
-            if (!_lastInventoryCoffinCount.TryGetValue(player, out int prev) || prev != count)
+            if (!_lastInventoryCoffinCount.TryGetValue(player, out int prev) || prev != inventoryCount)
                 await PushMorgueStateAsync(player);
             return;
         }
@@ -350,7 +516,7 @@ public sealed partial class NecropolisMorgueUI
 
     async Task SendCoffinToastsAsync(Player player, IReadOnlyList<NecropolisCoffinData> collected, bool isDeleted = false)
     {
-        if (collected.Count == 0 || _bridge?.IsPluginReady(player) != true)
+        if (collected.Count == 0 || !ValidateBridgeCaller(player))
             return;
 
         var catalog = NecropolisCatalog.Current;
@@ -395,7 +561,7 @@ public sealed partial class NecropolisMorgueUI
 
             string tag = ResolveShortTag(c.CraftingModId, rawMod);
             string summary = FormatCompactToastSummary(c, rawMod);
-            await _bridge.TrySendAsync(
+            await _bridge!.TrySendAsync(
                 player,
                 new CoffinToastMsg(c.CorpseLevel, c.CorpseType, tag, summary, isDeleted, ownedCount),
                 NecropolisProtocol.MsgCoffinToast);
@@ -460,7 +626,7 @@ public sealed partial class NecropolisMorgueUI
 
     public async Task PushMorgueStateAsync(Player player, string? toast = null, bool includeSimulation = false)
     {
-        if (_bridge?.IsPluginReady(player) != true || player.Closed || player.LeavingArea)
+        if (_bridge?.IsPluginReady(player) != true || !_service.TryResolveOwner(player, out var owner))
             return;
 
         var catalog = NecropolisCatalog.Current;
@@ -634,7 +800,7 @@ public sealed partial class NecropolisMorgueUI
         var archetypes = new List<string> { "Auto" };
         foreach (var t in catalog.CraftItemTypes)
         {
-            if (!string.IsNullOrWhiteSpace(t.Name) && !archetypes.Contains(t.Name, StringComparer.OrdinalIgnoreCase))
+            if (t.Row <= 22 && !string.IsNullOrWhiteSpace(t.Name) && !archetypes.Contains(t.Name, StringComparer.OrdinalIgnoreCase))
                 archetypes.Add(t.Name);
         }
 
@@ -643,6 +809,7 @@ public sealed partial class NecropolisMorgueUI
         _lastInventoryCoffinCount[player] = invCount;
         var (autoDeleteEnabled, autoDeleteRules, autoDeleteMinLevel) = _service.GetAutoDeleteFilter(player);
 
+        var preferences = _service.GetPreferences(owner);
         var msg = new MorgueStateSyncMsg(
             LockerCoffins: lockerDtos,
             BuriedGraves: graveDtos,
@@ -653,8 +820,8 @@ public sealed partial class NecropolisMorgueUI
             StatusToast: toast,
             InventoryCoffinCount: invCount,
             IsInHideout: isInHideout,
-            AutoCollectEnabled: _service.GetAutoLootEnabled(),
-            ToastDurationSec: _service.GetToastDurationSec(),
+            AutoCollectEnabled: preferences.AutoCollect,
+            ToastDurationSec: preferences.Duration,
             ShowHideoutWidget: _service.GetShowHideoutWidget(),
             AutoDeleteEnabled: autoDeleteEnabled,
             AutoDeleteRules: autoDeleteRules,
@@ -662,7 +829,7 @@ public sealed partial class NecropolisMorgueUI
             AutoDeleteMinItemLevel: autoDeleteMinLevel,
             Simulation: simulationDto);
 
-        await _bridge.TrySendAsync(player, msg, NecropolisProtocol.MsgMorgueState);
+        await _bridge!.TrySendAsync(player, msg, NecropolisProtocol.MsgMorgueState);
     }
 
     static int CountInventoryCoffins(Player player)
@@ -683,6 +850,10 @@ public sealed partial class NecropolisMorgueUI
 
     async Task<int> SmartAutoBuryAsync(Player player, int maxCount)
     {
+        if (!_service.TryResolveOwner(player, out _))
+            return 0;
+
+        int boundedCount = Math.Clamp(maxCount, 1, NecropolisGraveyardGraph.GraveCount);
         await _service.CollectCoffinsFromInventoryAsync(player);
         var catalog = NecropolisCatalog.Current;
         var locker = _service.GetLockerCoffins(player);
@@ -704,7 +875,7 @@ public sealed partial class NecropolisMorgueUI
         // 1. Place adjacency/row/column buffers into cluster centers (highest neighbor count, closest to center).
         foreach (var buf in buffers)
         {
-            if (buried >= maxCount || emptySlots.Count == 0)
+            if (buried >= boundedCount || emptySlots.Count == 0)
                 break;
 
             var targetNode = emptySlots
@@ -724,7 +895,7 @@ public sealed partial class NecropolisMorgueUI
         // 2. Place remaining coffins into empty slots adjacent to already-occupied nodes first (cluster synergy).
         foreach (var entry in regular)
         {
-            if (buried >= maxCount || emptySlots.Count == 0)
+            if (buried >= boundedCount || emptySlots.Count == 0)
                 break;
 
             var targetNode = emptySlots

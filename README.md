@@ -5,15 +5,15 @@
 
   <p>
     <a href="https://github.com/LocalExile/LocalExile">
-      <img src="https://img.shields.io/badge/LocalExile-0.7.0--beta%20--%200.7.3--beta-blue?style=flat-square" alt="LocalExile Version" />
+      <img src="https://img.shields.io/badge/LocalExile-0.7.4--beta-blue?style=flat-square" alt="LocalExile Version" />
     </a>
     <a href="https://github.com/LocalExile/LocalExile-ClientExtender/">
       <img src="https://img.shields.io/badge/LECE_SDK-%3E%3D1.6.0-purple?style=flat-square" alt="LECE SDK" />
     </a>
-    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases/tag/necropolis-v1.0.5">
-      <img src="https://img.shields.io/badge/Release-v1.0.5-brightgreen?style=flat-square" alt="Release" />
+    <a href="https://github.com/sodaveins/LocalExile-Necropolis/releases/tag/necropolis-v1.0.7">
+      <img src="https://img.shields.io/badge/Release-v1.0.7-brightgreen?style=flat-square" alt="Release" />
     </a>
-    <img src="https://img.shields.io/badge/Architecture-Dual--Sided_(Server_%2B_Client)-orange?style=flat-square" alt="Dual-Sided" />
+    <img src="https://img.shields.io/badge/Architecture-Dual--Sided_(Server_%2B_Optional_Client)-orange?style=flat-square" alt="Dual-Sided" />
   </p>
 </div>
 
@@ -45,16 +45,17 @@ Turn crafting from a routine currency sink into a precise, controlled process. C
 
 ## Requirements & Installation
 
-- **Dual-Sided Mod (Requires LECE):** Crafting without the client UI is not implemented, so **LECE** is required on the client.
-- **Install via Waypoint (Recommended):** Open **Waypoint** → **Browse**, add `https://github.com/sodaveins/LocalExile-Necropolis`, and install **Necropolis Craft & Coffins**.
-- **Manual Installation:** Copy the `necropolis` folder into both your server `Mods` folder and `LocalExile/Client/Mods`.
+- **LocalExile `0.7.4-beta`:** Uses native Filled Coffin support in LocalExile.
+- **Dual-Sided Mod (Optional LECE):** Install **LECE** for the full 2D Morgue Graveyard & Coffin Locker UI; without LECE, the mod gracefully falls back to `/necro_morgue` and `/necro_morgue claim`.
+- **Install via Waypoint (Recommended):** Available directly in the official **Waypoint** catalog, or add `https://github.com/sodaveins/LocalExile-Necropolis` in **Waypoint** → **Browse** and install **Necropolis Craft & Coffins**, then restart LocalExile.
+- **Manual Installation:** Extract `necropolis-1.0.7.zip` into `Mods/Binaries/necropolis/` (and copy `necropolis.Client.dll` into `LocalExile/Client/Mods/necropolis/` if Waypoint skips the client folder), then restart LocalExile.
 
 ---
 
 ## Commands
 
-- `/necro_morgue` — Open the Necropolis Morgue & Coffin Locker interface (or use the HUD button).
-- `/necro_coffin` — Spawn specific crafting corpses for testing and experimentation.
+- `/necro_morgue` — Open the Necropolis Morgue & Coffin Locker interface (or print a chat summary when LECE is not connected).
+- `/necro_morgue claim` — Claim crafted rewards from the Reward Tray into your inventory.
 
 ---
 
